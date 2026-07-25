@@ -1,0 +1,365 @@
+@model HomeFeedViewModel
+@{
+    ViewData["Title"] = "Inicio";
+    var currentUser = ViewBag.CurrentUser as LinkUpPro.Core.Domain.Entities.User;
+    var userId = User.FindFirst(System.Security.Claims.ClaimTypes.NameIdentifier)?.Value;
+}
+
+<div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+    @if (currentUser != null)
+    {
+        <!-- Mensajes de Estado de TempData -->
+        @if (TempData["SuccessMessage"] != null)
+        {
+            <div class="mb-6 p-4 rounded-xl bg-emerald-50 border border-emerald-100 text-emerald-800 text-sm flex items-center gap-2 shadow-xs">
+                <i class="ph-bold ph-check-circle text-lg"></i>
+                <span>@TempData["SuccessMessage"]</span>
+            </div>
+        }
+        @if (TempData["ErrorMessage"] != null)
+        {
+            <div class="mb-6 p-4 rounded-xl bg-rose-50 border border-rose-100 text-rose-800 text-sm flex items-center gap-2 shadow-xs">
+                <i class="ph-bold ph-warning-circle text-lg"></i>
+                <span>@TempData["ErrorMessage"]</span>
+            </div>
+        }
+
+        <div class="grid grid-cols-1 lg:grid-cols-3 gap-8 items-start">
+            <!-- Columna Izquierda: Perfil y Filtros -->
+            <div class="lg:col-span-1 space-y-6">
+                <!-- Tarjeta del Perfil -->
+                <div class="bg-white border border-slate-200 rounded-2xl p-6 shadow-xs">
+                    <div class="flex items-center gap-4">
+                        <img src="@(string.IsNullOrEmpty(currentUser.ProfilePicturePath) ? "/uploads/profiles/default.png" : currentUser.ProfilePicturePath)" 
+                             class="h-14 w-14 rounded-full object-cover border border-slate-200 shadow-xs" 
+                             alt="Avatar" />
+                        <div>
+                            <h2 class="font-bold text-slate-900 text-lg">@currentUser.FirstName @currentUser.LastName</h2>
+                            <p class="text-slate-400 text-xs">@@@currentUser.UserName</p>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Buscador y Filtros -->
+                <div class="bg-white border border-slate-200 rounded-2xl p-6 shadow-xs">
+                    <h3 class="text-sm font-bold text-slate-800 uppercase tracking-wider mb-4 flex items-center gap-2">
+                        <i class="ph-bold ph-funnel text-brand"></i> Filtrar Publicaciones
+                    </h3>
+
+                    <form method="get" asp-controller="Home" asp-action="Index" class="space-y-4">
+                        <!-- Texto de busqueda -->
+                        <div>
+                            <label class="text-xs font-semibold text-slate-500 block mb-1">Buscar Contenido</label>
+                            <input type="text" name="searchContent" value="@Model.SearchContent" 
+                                   placeholder="Palabra clave..." 
+                                   class="w-full text-sm px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:border-brand focus:ring-1 focus:ring-brand outline-hidden transition" />
+                        </div>
+
+                        <!-- Tipo de contenido -->
+                        <div>
+                            <label class="text-xs font-semibold text-slate-500 block mb-1">Tipo de Multimedia</label>
+                            <select name="contentType" class="w-full text-sm px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:border-brand focus:ring-1 focus:ring-brand outline-hidden transition">
+                                <option value="All" selected="@(Model.ContentType == "All")">Cualquiera</option>
+                                <option value="Image" selected="@(Model.ContentType == "Image")">Imágenes</option>
+                                <option value="Video" selected="@(Model.ContentType == "Video")">Videos de YouTube</option>
+                            </select>
+                        </div>
+
+                        <!-- Rango de Fechas -->
+                        <div class="grid grid-cols-2 gap-2">
+                            <div>
+                                <label class="text-xs font-semibold text-slate-500 block mb-1">Desde</label>
+                                <input type="date" name="dateFrom" value="@Model.DateFrom?.ToString("yyyy-MM-dd")" 
+                                       class="w-full text-xs px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:border-brand focus:ring-1 focus:ring-brand outline-hidden transition" />
+                            </div>
+                            <div>
+                                <label class="text-xs font-semibold text-slate-500 block mb-1">Hasta</label>
+                                <input type="date" name="dateTo" value="@Model.DateTo?.ToString("yyyy-MM-dd")" 
+                                       class="w-full text-xs px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:border-brand focus:ring-1 focus:ring-brand outline-hidden transition" />
+                            </div>
+                        </div>
+                        @if (!ViewData.ModelState.IsValid && ViewData.ModelState["DateFrom"]?.Errors.Count > 0)
+                        {
+                            <span class="text-xs text-rose-500">@ViewData.ModelState["DateFrom"]?.Errors[0].ErrorMessage</span>
+                        }
+
+                        <!-- Estado de edicion -->
+                        <div>
+                            <label class="text-xs font-semibold text-slate-500 block mb-1">Estado de Edición</label>
+                            <select name="editState" class="w-full text-sm px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:border-brand focus:ring-1 focus:ring-brand outline-hidden transition">
+                                <option value="All" selected="@(Model.EditState == "All")">Todas</option>
+                                <option value="Edited" selected="@(Model.EditState == "Edited")">Editadas únicamente</option>
+                                <option value="NotEdited" selected="@(Model.EditState == "NotEdited")">No editadas</option>
+                            </select>
+                        </div>
+
+                        <div class="pt-2 flex gap-2">
+                            <button type="submit" class="flex-1 text-center bg-brand hover:bg-brand-hover text-white text-xs font-semibold px-4 py-2.5 rounded-xl transition shadow-sm cursor-pointer">
+                                Buscar
+                            </button>
+                            <a asp-controller="Home" asp-action="Index" class="flex-1 text-center bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold px-4 py-2.5 rounded-xl transition cursor-pointer">
+                                Limpiar Filtros
+                            </a>
+                        </div>
+                    </form>
+                </div>
+            </div>
+
+            <!-- Columna Derecha: Creacion y Feed de Posts -->
+            <div class="lg:col-span-2 space-y-6">
+                <!-- Crear Publicacion -->
+                <div class="bg-white border border-slate-200 rounded-2xl p-6 shadow-xs">
+                    <h3 class="text-base font-bold text-slate-900 mb-4 flex items-center gap-2">
+                        <i class="ph-bold ph-pencil-simple-line text-brand"></i> Crear Publicación
+                    </h3>
+
+                    <form asp-controller="Posts" asp-action="Create" method="post" enctype="multipart/form-data" class="space-y-4">
+                        <!-- Campo Contenido -->
+                        <div>
+                            <textarea asp-for="NewPostContent" placeholder="¿Qué estás pensando hoy, @currentUser.FirstName?" 
+                                      class="w-full min-h-[100px] text-sm px-4 py-3 bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:border-brand focus:ring-1 focus:ring-brand outline-hidden transition resize-none"></textarea>
+                            <span asp-validation-for="NewPostContent" class="text-xs text-rose-500 block mt-1"></span>
+                        </div>
+
+                        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                            <!-- Tipo de Contenido -->
+                            <div>
+                                <label class="text-xs font-semibold text-slate-500 block mb-1">Tipo de Recurso</label>
+                                <select asp-for="NewPostContentType" id="NewPostContentType" class="w-full text-sm px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:border-brand focus:ring-1 focus:ring-brand outline-hidden transition">
+                                    <option value="1">Imagen</option>
+                                    <option value="2">Video de YouTube</option>
+                                </select>
+                            </div>
+
+                            <!-- Privacidad -->
+                            <div>
+                                <label class="text-xs font-semibold text-slate-500 block mb-1">Privacidad</label>
+                                <select asp-for="NewPostPrivacy" class="w-full text-sm px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:border-brand focus:ring-1 focus:ring-brand outline-hidden transition">
+                                    <option value="1">Solo amigos</option>
+                                    <option value="2">Solo yo</option>
+                                </select>
+                            </div>
+                        </div>
+
+                        <!-- Carga Condicional: Imagen -->
+                        <div id="image-upload-group" class="hidden">
+                            <label class="text-xs font-semibold text-slate-500 block mb-1">Seleccionar Imagen (Máx 5MB)</label>
+                            <input asp-for="NewPostImageFile" id="NewPostImageFile" type="file" accept="image/*" 
+                                   class="w-full text-xs text-slate-500 file:mr-4 file:py-2 file:px-4 file:rounded-xl file:border-0 file:text-xs file:font-semibold file:bg-blue-50 file:text-brand hover:file:bg-blue-100 cursor-pointer" />
+                            <span asp-validation-for="NewPostImageFile" class="text-xs text-rose-500 block mt-1"></span>
+                        </div>
+
+                        <!-- Carga Condicional: Enlace YouTube -->
+                        <div id="video-url-group" class="hidden">
+                            <label class="text-xs font-semibold text-slate-500 block mb-1">Enlace de Video de YouTube</label>
+                            <input asp-for="NewPostYouTubeUrl" id="NewPostYouTubeUrl" type="text" placeholder="https://www.youtube.com/watch?v=..." 
+                                   class="w-full text-sm px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:border-brand focus:ring-1 focus:ring-brand outline-hidden transition" />
+                            <span asp-validation-for="NewPostYouTubeUrl" class="text-xs text-rose-500 block mt-1"></span>
+                        </div>
+
+                        <div class="flex items-center justify-between pt-2 border-t border-slate-100">
+                            <!-- Habilitar Comentarios -->
+                            <label class="flex items-center gap-2 text-xs font-medium text-slate-600 select-none cursor-pointer">
+                                <input asp-for="NewPostAllowComments" type="checkbox" class="h-4 w-4 rounded-sm border-slate-350 text-brand focus:ring-brand" />
+                                Permitir comentarios en esta publicación
+                            </label>
+
+                            <button type="submit" class="bg-brand hover:bg-brand-hover text-white text-xs font-semibold px-5 py-2.5 rounded-xl transition shadow-sm cursor-pointer">
+                                Publicar
+                            </button>
+                        </div>
+                    </form>
+                </div>
+
+                <!-- Feed de Publicaciones -->
+                <div class="space-y-6">
+                    @if (Model.Posts == null || Model.Posts.Count == 0)
+                    {
+                        <div class="bg-white border border-slate-200 rounded-2xl p-8 shadow-xs text-center flex flex-col items-center justify-center min-h-[220px]">
+                            <div class="h-12 w-12 rounded-full bg-slate-100 flex items-center justify-center text-slate-400 mb-3">
+                                <i class="ph-bold ph-chats-teardrop text-2xl"></i>
+                            </div>
+                            @if (!string.IsNullOrEmpty(Model.SearchContent) || Model.ContentType != "All" || Model.DateFrom.HasValue || Model.DateTo.HasValue || Model.EditState != "All")
+                            {
+                                <p class="text-slate-500 font-medium">No se encontraron publicaciones que coincidan con los criterios seleccionados.</p>
+                            }
+                            else
+                            {
+                                <p class="text-slate-500 font-medium">Todavía no ha realizado ninguna publicación.</p>
+                            }
+                        </div>
+                    }
+                    else
+                    {
+                        @foreach (var post in Model.Posts)
+                        {
+                            <div class="bg-white border border-slate-200 rounded-2xl p-6 shadow-xs flex flex-col gap-4">
+                                <!-- Encabezado del Post -->
+                                <div class="flex items-start justify-between">
+                                    <div class="flex items-center gap-3">
+                                        <img src="@(string.IsNullOrEmpty(post.UserProfilePicturePath) ? "/uploads/profiles/default.png" : post.UserProfilePicturePath)" 
+                                             class="h-11 w-11 rounded-full object-cover border border-slate-100" 
+                                             alt="Avatar" />
+                                        <div>
+                                            <div class="flex items-center gap-1.5">
+                                                <span class="font-bold text-slate-900 text-sm">@post.UserFirstName @post.UserLastName</span>
+                                                <span class="text-slate-400 text-xs">@@@post.UserUsername</span>
+                                            </div>
+                                            <div class="flex items-center gap-1.5 mt-0.5">
+                                                <span class="text-slate-400 text-[11px]" title="@post.CreatedAt.ToLocalTime().ToString("f")">
+                                                    @post.CreatedAt.ToLocalTime().ToString("g")
+                                                </span>
+                                                @if (post.UpdatedAt.HasValue)
+                                                {
+                                                    <span class="inline-flex items-center px-1.5 py-0.5 rounded-sm bg-slate-100 text-slate-600 text-[9px] font-medium border border-slate-200">
+                                                        Editada
+                                                    </span>
+                                                }
+                                                <span class="text-slate-300 text-xs">•</span>
+                                                <span class="text-slate-400 text-[11px] flex items-center gap-0.5" title="@(post.Privacy == PostPrivacy.FriendsOnly ? "Solo amigos" : "Solo yo")">
+                                                    @if (post.Privacy == PostPrivacy.FriendsOnly)
+                                                    {
+                                                        <i class="ph ph-users"></i>
+                                                    }
+                                                    else
+                                                    {
+                                                        <i class="ph ph-lock"></i>
+                                                    }
+                                                </span>
+                                            </div>
+                                        </div>
+                                    </div>
+
+                                    <!-- Acciones del Autor -->
+                                    @if (post.UserId == userId)
+                                    {
+                                        <div class="flex items-center gap-1">
+                                            <a asp-controller="Posts" asp-action="Edit" asp-route-id="@post.Id" class="text-slate-400 hover:text-brand p-1.5 rounded-lg hover:bg-slate-50 transition cursor-pointer" title="Editar">
+                                                <i class="ph-bold ph-pencil-simple text-sm"></i>
+                                            </a>
+                                            <button type="button" onclick="confirmDeletePost(@post.Id)" class="text-slate-400 hover:text-rose-600 p-1.5 rounded-lg hover:bg-slate-50 transition cursor-pointer" title="Eliminar">
+                                                <i class="ph-bold ph-trash text-sm"></i>
+                                            </button>
+                                        </div>
+                                    }
+                                </div>
+
+                                <!-- Contenido de Texto -->
+                                <p class="text-slate-800 text-sm whitespace-pre-line leading-relaxed">
+                                    @post.Content
+                                </p>
+
+                                <!-- Multimedia Condicional -->
+                                @if (post.ContentType == PostContentType.Image && !string.IsNullOrEmpty(post.ImagePath))
+                                {
+                                    <div class="rounded-xl overflow-hidden border border-slate-150 bg-slate-50">
+                                        <img src="@post.ImagePath" class="w-full max-h-[350px] object-cover hover:scale-101 transition-transform duration-300" alt="Recurso" />
+                                    </div>
+                                }
+                                else if (post.ContentType == PostContentType.Video && !string.IsNullOrEmpty(post.YouTubeVideoId))
+                                {
+                                    <div class="rounded-xl overflow-hidden aspect-video border border-slate-150 bg-black">
+                                        <iframe class="w-full h-full" 
+                                                src="https://www.youtube.com/embed/@post.YouTubeVideoId" 
+                                                title="Reproductor de YouTube" 
+                                                frameborder="0" 
+                                                allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" 
+                                                allowfullscreen></iframe>
+                                    </div>
+                                }
+
+                                <!-- Barra de Reacciones e Interaccion -->
+                                <div class="pt-4 border-t border-slate-100 flex items-center justify-between">
+                                    <div class="flex items-center gap-1.5">
+                                        <!-- Boton Me Gusta -->
+                                        @if (post.CurrentUserReaction == ReactionType.Like)
+                                        {
+                                            <form asp-controller="Posts" asp-action="RemoveReaction" method="post" class="inline">
+                                                @Html.AntiForgeryToken()
+                                                <input type="hidden" name="postId" value="@post.Id" />
+                                                <button type="submit" class="flex items-center gap-1 px-3 py-1.5 rounded-full bg-blue-50 text-brand border border-blue-100 text-xs font-semibold transition cursor-pointer">
+                                                    <i class="ph-bold ph-thumbs-up"></i>
+                                                    <span>@post.LikesCount</span>
+                                                </button>
+                                            </form>
+                                        }
+                                        else
+                                        {
+                                            <form asp-controller="Posts" asp-action="React" method="post" class="inline">
+                                                @Html.AntiForgeryToken()
+                                                <input type="hidden" name="postId" value="@post.Id" />
+                                                <input type="hidden" name="reactionType" value="1" />
+                                                <button type="submit" class="flex items-center gap-1 px-3 py-1.5 rounded-full text-slate-500 hover:bg-slate-50 hover:text-slate-800 text-xs font-semibold transition cursor-pointer">
+                                                    <i class="ph ph-thumbs-up"></i>
+                                                    <span>@post.LikesCount</span>
+                                                </button>
+                                            </form>
+                                        }
+
+                                        <!-- Boton No Me Gusta -->
+                                        @if (post.CurrentUserReaction == ReactionType.Dislike)
+                                        {
+                                            <form asp-controller="Posts" asp-action="RemoveReaction" method="post" class="inline">
+                                                @Html.AntiForgeryToken()
+                                                <input type="hidden" name="postId" value="@post.Id" />
+                                                <button type="submit" class="flex items-center gap-1 px-3 py-1.5 rounded-full bg-rose-50 text-rose-600 border border-rose-100 text-xs font-semibold transition cursor-pointer">
+                                                    <i class="ph-bold ph-thumbs-down"></i>
+                                                    <span>@post.DislikesCount</span>
+                                                </button>
+                                            </form>
+                                        }
+                                        else
+                                        {
+                                            <form asp-controller="Posts" asp-action="React" method="post" class="inline">
+                                                @Html.AntiForgeryToken()
+                                                <input type="hidden" name="postId" value="@post.Id" />
+                                                <input type="hidden" name="reactionType" value="2" />
+                                                <button type="submit" class="flex items-center gap-1 px-3 py-1.5 rounded-full text-slate-500 hover:bg-slate-50 hover:text-slate-800 text-xs font-semibold transition cursor-pointer">
+                                                    <i class="ph ph-thumbs-down"></i>
+                                                    <span>@post.DislikesCount</span>
+                                                </button>
+                                            </form>
+                                        }
+                                    </div>
+
+                                    <!-- Comentarios -->
+                                    <a asp-controller="Posts" asp-action="Details" asp-route-id="@post.Id" class="flex items-center gap-1.5 px-3 py-1.5 rounded-full text-slate-500 hover:bg-slate-50 hover:text-slate-800 text-xs font-semibold transition cursor-pointer">
+                                        <i class="ph ph-chat-circle"></i>
+                                        <span>Comentarios</span>
+                                    </a>
+                                </div>
+                            </div>
+                        }
+                    }
+                </div>
+            </div>
+        </div>
+    }
+</div>
+
+<!-- Modal de Confirmacion de Eliminacion de Publicacion -->
+<div id="delete-post-modal" class="fixed inset-0 z-50 flex items-center justify-center bg-black/40 backdrop-blur-xs hidden">
+    <div class="bg-white rounded-2xl max-w-sm w-full p-6 shadow-xl border border-slate-200 mx-4">
+        <h4 class="text-base font-bold text-slate-900 flex items-center gap-2">
+            <i class="ph-bold ph-warning text-rose-600"></i> ¿Eliminar publicación?
+        </h4>
+        <p class="text-xs text-slate-500 mt-2 leading-relaxed">
+            ¿Está seguro que desea eliminar esta publicación? Esta acción ocultará la publicación y sus comentarios de la plataforma permanentemente.
+        </p>
+        <div class="mt-5 flex gap-3 justify-end">
+            <button type="button" id="cancel-delete-btn" class="px-4 py-2 bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold rounded-xl transition cursor-pointer">
+                Cancelar
+            </button>
+            <form id="delete-post-form" method="post" class="inline">
+                @Html.AntiForgeryToken()
+                <button type="submit" class="px-4 py-2 bg-rose-600 hover:bg-rose-700 text-white text-xs font-semibold rounded-xl transition cursor-pointer">
+                    Eliminar
+                </button>
+            </form>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script src="~/js/posts/feed.js"></script>
+}
