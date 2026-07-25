@@ -1,0 +1,176 @@
+@model EditProfileViewModel
+@{
+    ViewData["Title"] = "Editar Perfil";
+}
+
+<div class="max-w-3xl mx-auto px-4 sm:px-6 lg:px-8 py-10">
+    <!-- Encabezado de la pagina -->
+    <div class="mb-8">
+        <h1 class="text-3xl font-extrabold text-slate-900 tracking-tight flex items-center gap-3">
+            <i class="ph-bold ph-pencil-simple-line text-brand text-4xl"></i> Editar Perfil
+        </h1>
+        <p class="text-slate-500 mt-1">Actualice sus datos personales y configure una nueva contraseña si lo desea.</p>
+    </div>
+
+    <form asp-action="Edit" method="post" enctype="multipart/form-data" class="space-y-6">
+        <div asp-validation-summary="ModelOnly" class="bg-red-50 border border-red-200 text-red-800 rounded-xl p-4 text-sm flex flex-col gap-1">
+            <div class="flex items-center gap-2 font-semibold">
+                <i class="ph-bold ph-warning-circle text-lg text-red-600"></i>
+                <span>Por favor verifique los siguientes errores:</span>
+            </div>
+        </div>
+
+        <input type="hidden" asp-for="ProfilePicturePath" />
+
+        <!-- Seccion 1: Datos Personales -->
+        <div class="bg-white border border-slate-200 rounded-2xl p-6 sm:p-8 shadow-sm">
+            <h2 class="text-lg font-bold text-slate-950 mb-6 flex items-center gap-2 border-b border-slate-100 pb-3">
+                <i class="ph-bold ph-identification-card text-brand"></i> Información Personal
+            </h2>
+
+            <!-- Avatar y Archivo -->
+            <div class="flex flex-col sm:flex-row items-center gap-6 mb-6">
+                <div class="shrink-0 relative group">
+                    <img id="image-preview" src="@(string.IsNullOrEmpty(Model.ProfilePicturePath) ? "/uploads/profiles/default.png" : Model.ProfilePicturePath)" 
+                         class="h-24 w-24 rounded-full object-cover border-2 border-slate-200 group-hover:opacity-90 transition" 
+                         alt="Avatar actual" />
+                </div>
+                <div class="w-full">
+                    <label asp-for="ProfilePicture" class="block text-sm font-semibold text-slate-700 mb-1.5"></label>
+                    <input asp-for="ProfilePicture" type="file" id="profile-pic-input" accept="image/*"
+                           class="block w-full text-xs text-slate-500
+                                  file:mr-4 file:py-2 file:px-4
+                                  file:rounded-xl file:border-0
+                                  file:text-xs file:font-semibold
+                                  file:bg-blue-50 file:text-brand
+                                  hover:file:bg-blue-100
+                                  cursor-pointer" />
+                    <span asp-validation-for="ProfilePicture" class="text-xs text-red-600 mt-1 block"></span>
+                </div>
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-5">
+                <!-- Nombre -->
+                <div>
+                    <label asp-for="FirstName" class="block text-sm font-semibold text-slate-700"></label>
+                    <input asp-for="FirstName" 
+                           class="mt-1.5 block w-full px-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:border-brand focus:ring-1 focus:ring-brand outline-none text-sm transition" />
+                    <span asp-validation-for="FirstName" class="text-xs text-red-600 mt-1 block"></span>
+                </div>
+
+                <!-- Apellido -->
+                <div>
+                    <label asp-for="LastName" class="block text-sm font-semibold text-slate-700"></label>
+                    <input asp-for="LastName" 
+                           class="mt-1.5 block w-full px-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:border-brand focus:ring-1 focus:ring-brand outline-none text-sm transition" />
+                    <span asp-validation-for="LastName" class="text-xs text-red-600 mt-1 block"></span>
+                </div>
+
+                <!-- Telefono -->
+                <div class="sm:col-span-2">
+                    <label asp-for="PhoneNumber" class="block text-sm font-semibold text-slate-700"></label>
+                    <input asp-for="PhoneNumber" 
+                           class="mt-1.5 block w-full px-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:border-brand focus:ring-1 focus:ring-brand outline-none text-sm transition" 
+                           placeholder="809-555-1234" />
+                    <span asp-validation-for="PhoneNumber" class="text-xs text-red-600 mt-1 block"></span>
+                </div>
+            </div>
+        </div>
+
+        <!-- Seccion 2: Cambiar Contraseña (Opcional) -->
+        <div class="bg-white border border-slate-200 rounded-2xl p-6 sm:p-8 shadow-sm">
+            <div class="mb-2">
+                <h2 class="text-lg font-bold text-slate-950 flex items-center gap-2 border-b border-slate-100 pb-3">
+                    <i class="ph-bold ph-shield-check text-brand"></i> Cambiar Contraseña
+                </h2>
+                <p class="text-xs text-slate-400 mt-1.5">
+                    Deje estos campos vacíos si no desea cambiar su contraseña actual. Si decide cambiarla, deberá completarlos todos y se cerrarán todas sus sesiones en otros dispositivos.
+                </p>
+            </div>
+
+            <div class="space-y-5 mt-6">
+                <!-- Contraseña Actual -->
+                <div>
+                    <label asp-for="CurrentPassword" class="block text-sm font-semibold text-slate-700"></label>
+                    <div class="mt-1.5 relative rounded-xl shadow-xs">
+                        <input asp-for="CurrentPassword" type="password" id="profile-current-password"
+                               class="block w-full pl-4 pr-10 py-2.5 bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:border-brand focus:ring-1 focus:ring-brand outline-none text-sm transition" 
+                               placeholder="Contraseña actual" />
+                        <button type="button" id="toggle-current-password"
+                                class="absolute inset-y-0 right-0 pr-3 flex items-center text-slate-400 hover:text-slate-600">
+                            <i class="ph-bold ph-eye text-lg" id="icon-current-password"></i>
+                        </button>
+                    </div>
+                    <span asp-validation-for="CurrentPassword" class="text-xs text-red-600 mt-1 block"></span>
+                </div>
+
+                <!-- Nueva Contraseña -->
+                <div>
+                    <label asp-for="NewPassword" class="block text-sm font-semibold text-slate-700"></label>
+                    <div class="mt-1.5 relative rounded-xl shadow-xs">
+                        <input asp-for="NewPassword" type="password" id="profile-new-password"
+                               class="block w-full pl-4 pr-10 py-2.5 bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:border-brand focus:ring-1 focus:ring-brand outline-none text-sm transition" 
+                               placeholder="Mínimo 8 caracteres" />
+                        <button type="button" id="toggle-new-password"
+                                class="absolute inset-y-0 right-0 pr-3 flex items-center text-slate-400 hover:text-slate-600">
+                            <i class="ph-bold ph-eye text-lg" id="icon-new-password"></i>
+                        </button>
+                    </div>
+                    <span asp-validation-for="NewPassword" class="text-xs text-red-600 mt-1 block"></span>
+
+                    <!-- Indicador de Fortaleza Dinamico -->
+                    <div class="mt-3">
+                        <div class="flex justify-between items-center text-xs mb-1">
+                            <span class="font-medium text-slate-400">Fortaleza de contraseña:</span>
+                            <span id="strength-label" class="font-bold text-slate-400">Ninguna</span>
+                        </div>
+                        <div class="h-1.5 w-full bg-slate-100 rounded-full overflow-hidden flex gap-0.5">
+                            <div id="strength-bar-1" class="h-full w-1/3 bg-slate-200 transition-colors duration-300"></div>
+                            <div id="strength-bar-2" class="h-full w-1/3 bg-slate-200 transition-colors duration-300"></div>
+                            <div id="strength-bar-3" class="h-full w-1/3 bg-slate-200 transition-colors duration-300"></div>
+                        </div>
+                        <ul class="mt-2 text-[11px] text-slate-400 grid grid-cols-2 gap-x-4 gap-y-1">
+                            <li id="req-length" class="flex items-center gap-1"><i class="ph-bold ph-circle text-[8px]"></i> Mínimo 8 caracteres</li>
+                            <li id="req-upper" class="flex items-center gap-1"><i class="ph-bold ph-circle text-[8px]"></i> Al menos una mayúscula</li>
+                            <li id="req-lower" class="flex items-center gap-1"><i class="ph-bold ph-circle text-[8px]"></i> Al menos una minúscula</li>
+                            <li id="req-number" class="flex items-center gap-1"><i class="ph-bold ph-circle text-[8px]"></i> Al menos un número</li>
+                            <li id="req-special" class="flex items-center gap-1"><i class="ph-bold ph-circle text-[8px]"></i> Un carácter especial</li>
+                        </ul>
+                    </div>
+                </div>
+
+                <!-- Confirmar Nueva Contraseña -->
+                <div>
+                    <label asp-for="ConfirmPassword" class="block text-sm font-semibold text-slate-700"></label>
+                    <div class="mt-1.5 relative rounded-xl shadow-xs">
+                        <input asp-for="ConfirmPassword" type="password" id="profile-confirm-password"
+                               class="block w-full pl-4 pr-10 py-2.5 bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:border-brand focus:ring-1 focus:ring-brand outline-none text-sm transition" 
+                               placeholder="Repita la nueva contraseña" />
+                        <button type="button" id="toggle-confirm-password"
+                                class="absolute inset-y-0 right-0 pr-3 flex items-center text-slate-400 hover:text-slate-600">
+                            <i class="ph-bold ph-eye text-lg" id="icon-confirm-password"></i>
+                        </button>
+                    </div>
+                    <span asp-validation-for="ConfirmPassword" class="text-xs text-red-600 mt-1 block"></span>
+                </div>
+            </div>
+        </div>
+
+        <!-- Botones de Accion -->
+        <div class="flex gap-4 justify-end">
+            <a asp-action="Index" 
+               class="px-5 py-2.5 border border-slate-200 text-sm font-semibold rounded-xl text-slate-700 bg-white hover:bg-slate-50 transition">
+                Cancelar
+            </a>
+            <button type="submit" 
+                    class="px-5 py-2.5 text-sm font-semibold rounded-xl text-white bg-brand hover:bg-brand-hover transition shadow-sm shadow-blue-100 flex items-center gap-2">
+                <i class="ph-bold ph-floppy-disk"></i> Guardar Cambios
+            </button>
+        </div>
+    </form>
+</div>
+
+@section Scripts {
+    <script src="~/js/profile/edit.js"></script>
+    <partial name="_ValidationScriptsPartial" />
+}
