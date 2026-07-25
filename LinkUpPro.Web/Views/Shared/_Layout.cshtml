@@ -1,0 +1,129 @@
+@inject LinkUpPro.Core.Domain.Interfaces.IUserRepository UserRepository
+@inject LinkUpPro.Core.Application.Interfaces.IFriendRequestService FriendRequestService
+@inject LinkUpPro.Core.Application.Interfaces.INotificationService NotificationService
+@{
+    LinkUpPro.Core.Domain.Entities.User? currentUser = null;
+    int pendingCount = 0;
+    int unreadNotificationsCount = 0;
+    var currentController = ViewContext.RouteData.Values["Controller"]?.ToString();
+    if (User.Identity != null && User.Identity.IsAuthenticated)
+    {
+        var userId = User.FindFirst(System.Security.Claims.ClaimTypes.NameIdentifier)?.Value;
+        if (userId != null)
+        {
+            currentUser = await UserRepository.GetByIdAsync(userId);
+            var countResult = await FriendRequestService.GetPendingReceivedRequestsCountAsync(userId);
+            if (countResult.IsSuccess)
+            {
+                pendingCount = countResult.Value;
+            }
+            var unreadNotifResult = await NotificationService.GetUnreadNotificationsCountAsync(userId);
+            if (unreadNotifResult.IsSuccess)
+            {
+                unreadNotificationsCount = unreadNotifResult.Value;
+            }
+        }
+    }
+}
+<!DOCTYPE html>
+<html lang="es" class="h-full bg-slate-50">
+<head>
+    <meta charset="utf-8"/>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+    <title>@ViewData["Title"] - LinkUp Pro</title>
+    
+    <!-- Fuente Global: Inter -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="icon" type="image/svg+xml" href="~/favicon.svg" />
+
+    <!-- Tailwind CSS v4 -->
+    <link rel="stylesheet" href="~/css/tailwind.css" asp-append-version="true"/>
+    <link rel="stylesheet" href="~/css/site.css" asp-append-version="true"/>
+</head>
+<body class="h-full flex flex-col font-sans text-slate-800 antialiased">
+
+@if (User.Identity != null && User.Identity.IsAuthenticated && currentUser != null)
+{
+    <!-- Header para usuarios autenticados -->
+    <header class="bg-white border-b border-slate-200 sticky top-0 z-50 shadow-xs">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="flex justify-between h-16 items-center">
+                <!-- Logo -->
+                <div class="flex items-center gap-3">
+                    <a asp-controller="Home" asp-action="Index" class="flex items-center gap-2.5 group">
+                        <img src="~/favicon.svg" class="h-8 w-8 transition-transform group-hover:scale-105" alt="LinkUp Pro Logo" />
+                        <span class="font-bold text-xl tracking-tight text-slate-900">
+                            LinkUp <span class="text-brand">Pro</span>
+                        </span>
+                    </a>
+                </div>
+
+                <!-- Navegacion Principal (Placeholders para fases futuras) -->
+                <nav class="hidden md:flex items-center gap-6">
+                    <a asp-controller="Home" asp-action="Index" class="flex items-center gap-2 text-sm @(currentController == "Home" ? "font-semibold text-brand" : "font-medium text-slate-600 hover:text-slate-900 transition")">
+                        <i class="@(currentController == "Home" ? "ph-bold" : "ph") ph-house text-lg"></i> Inicio
+                    </a>
+                    <a asp-controller="Friends" asp-action="Index" class="flex items-center gap-2 text-sm relative @(currentController == "Friends" || currentController == "FriendRequests" ? "font-semibold text-brand" : "font-medium text-slate-600 hover:text-slate-900 transition")">
+                        <i class="@(currentController == "Friends" || currentController == "FriendRequests" ? "ph-bold" : "ph") ph-users text-lg"></i> Amigos
+                        @if (pendingCount > 0)
+                        {
+                            <span class="absolute -top-1.5 -right-2.5 flex h-4.5 w-4.5 items-center justify-center rounded-full bg-red-500 text-[9px] font-bold text-white shadow-xs">
+                                @pendingCount
+                            </span>
+                        }
+                    </a>
+                    <a asp-controller="Battleship" asp-action="Index" class="flex items-center gap-2 text-sm @(currentController == "Battleship" ? "font-semibold text-brand" : "font-medium text-slate-600 hover:text-slate-900 transition")">
+                        <i class="@(currentController == "Battleship" ? "ph-bold" : "ph") ph-game-controller text-lg"></i> Battleship
+                    </a>
+                    <a asp-controller="Notifications" asp-action="Index" class="flex items-center gap-2 text-sm relative @(currentController == "Notifications" ? "font-semibold text-brand" : "font-medium text-slate-600 hover:text-slate-900 transition")">
+                        <i class="@(currentController == "Notifications" ? "ph-bold" : "ph") ph-bell text-lg"></i> Notificaciones
+                        @if (unreadNotificationsCount > 0)
+                        {
+                            <span class="absolute -top-1.5 -right-2.5 flex h-4.5 w-4.5 items-center justify-center rounded-full bg-red-500 text-[9px] font-bold text-white shadow-xs">
+                                @unreadNotificationsCount
+                            </span>
+                        }
+                    </a>
+                </nav>
+
+                <!-- Menu de Usuario -->
+                <div class="flex items-center gap-4">
+                    <a asp-controller="Profile" asp-action="Index" class="flex items-center gap-3 hover:opacity-85 transition group">
+                        <img src="@(string.IsNullOrEmpty(currentUser.ProfilePicturePath) ? "/uploads/profiles/default.png" : currentUser.ProfilePicturePath)" 
+                             class="h-9 w-9 rounded-full object-cover border border-slate-200 shadow-xs group-hover:border-brand" 
+                             alt="Avatar" />
+                        <div class="hidden sm:block text-left">
+                            <p class="text-sm font-semibold text-slate-900 leading-none group-hover:text-brand">@currentUser.FirstName @currentUser.LastName</p>
+                            <p class="text-xs text-slate-500 mt-0.5">@@@currentUser.UserName</p>
+                        </div>
+                    </a>
+
+                    <!-- Cerrar Sesion -->
+                    <form asp-controller="Account" asp-action="Logout" method="post" class="inline">
+                        <button type="submit" class="p-2 text-slate-500 hover:text-red-600 hover:bg-slate-100 rounded-lg transition" title="Cerrar sesión">
+                            <i class="ph-bold ph-sign-out text-xl"></i>
+                        </button>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </header>
+}
+
+<!-- Contenedor Principal -->
+<div class="flex-grow">
+    <main role="main" class="h-full">
+        @RenderBody()
+    </main>
+</div>
+
+<script src="~/lib/jquery/dist/jquery.min.js"></script>
+<script src="~/js/site.js" asp-append-version="true"></script>
+
+<script src="https://unpkg.com/@@phosphor-icons/web"></script>
+
+@await RenderSectionAsync("Scripts", required: false)
+</body>
+</html>
