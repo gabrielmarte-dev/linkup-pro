@@ -1,0 +1,109 @@
+@model List<NotificationDto>
+@{
+    ViewData["Title"] = "Notificaciones";
+}
+
+<div class="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-10">
+    <!-- Encabezado -->
+    <div class="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 mb-8">
+        <div>
+            <h1 class="text-3xl font-extrabold text-slate-900 tracking-tight flex items-center gap-3 select-none">
+                <i class="ph-bold ph-bell text-brand text-4xl animate-swing"></i> Notificaciones
+            </h1>
+            <p class="text-slate-500 mt-1">Consulte las interacciones y alertas de sus publicaciones en LinkUp Pro.</p>
+        </div>
+
+        @if (Model != null && Model.Any(n => !n.IsRead))
+        {
+            <form asp-controller="Notifications" asp-action="MarkAllAsRead" method="post" class="inline">
+                @Html.AntiForgeryToken()
+                <button type="submit" class="w-full sm:w-auto px-4 py-2.5 bg-brand hover:bg-brand-hover text-white text-xs font-semibold rounded-xl transition shadow-xs hover:shadow-md cursor-pointer flex items-center justify-center gap-1.5">
+                    <i class="ph-bold ph-checks"></i> Marcar todas como leídas
+                </button>
+            </form>
+        }
+    </div>
+
+    <!-- Mensajes de estado -->
+    @if (TempData["SuccessMessage"] != null)
+    {
+        <div class="mb-6 p-4 rounded-xl bg-emerald-50 border border-emerald-100 text-emerald-800 text-sm flex items-center gap-2 shadow-xs">
+            <i class="ph-bold ph-check-circle text-lg"></i>
+            <span>@TempData["SuccessMessage"]</span>
+        </div>
+    }
+    @if (TempData["ErrorMessage"] != null)
+    {
+        <div class="mb-6 p-4 rounded-xl bg-rose-50 border border-rose-100 text-rose-800 text-sm flex items-center gap-2 shadow-xs">
+            <i class="ph-bold ph-warning-circle text-lg"></i>
+            <span>@TempData["ErrorMessage"]</span>
+        </div>
+    }
+
+    <!-- Bandeja de Notificaciones -->
+    <div class="bg-white border border-slate-200 rounded-2xl shadow-xs divide-y divide-slate-100 overflow-hidden">
+        @if (Model == null || Model.Count == 0)
+        {
+            <div class="text-center py-12 px-6 flex flex-col items-center justify-center min-h-[220px]">
+                <div class="h-12 w-12 rounded-full bg-slate-150 flex items-center justify-center text-slate-400 mb-3">
+                    <i class="ph-bold ph-bell-slash text-2xl"></i>
+                </div>
+                <p class="text-slate-500 font-medium text-sm">No tiene ninguna notificación por el momento.</p>
+            </div>
+        }
+        else
+        {
+            @foreach (var notif in Model)
+            {
+                <div class="p-5 flex items-start justify-between gap-4 transition hover:bg-slate-50/50 @(notif.IsRead ? "" : "bg-blue-50/15")">
+                    <a asp-controller="Notifications" asp-action="ReadAndRedirect" asp-route-id="@notif.Id" asp-route-relatedPostId="@notif.RelatedPostId" class="flex items-start gap-4 cursor-pointer group">
+                        <!-- Avatar Actor -->
+                        <img src="@(string.IsNullOrEmpty(notif.ActorProfilePicturePath) ? "/uploads/profiles/default.png" : notif.ActorProfilePicturePath)" 
+                             class="h-11 w-11 rounded-full object-cover border border-slate-100 mt-0.5 shrink-0" 
+                             alt="Avatar" />
+
+                        <!-- Detalles -->
+                        <div class="flex-grow">
+                            <div class="flex items-center flex-wrap">
+                                @if (notif.IsFriendWithCurrentUser)
+                                {
+                                    <span onclick="event.stopPropagation();" class="inline">
+                                        <a asp-controller="Profile" asp-action="Index" asp-route-userId="@notif.ActorId" class="font-bold text-slate-900 text-xs hover:underline cursor-pointer">
+                                            @notif.ActorFirstName @notif.ActorLastName
+                                        </a>
+                                    </span>
+                                }
+                                else
+                                {
+                                    <span class="font-bold text-slate-900 text-xs select-none">
+                                        @notif.ActorFirstName @notif.ActorLastName
+                                    </span>
+                                }
+                                <span class="pl-1 text-slate-400 text-[10px]">@@@notif.ActorUsername</span>
+                            </div>
+
+                            <p class="text-slate-700 text-xs mt-1 leading-relaxed group-hover:text-brand transition-colors">
+                                @notif.Description
+                            </p>
+
+                            <span class="text-slate-400 text-[10px] block mt-1.5" title="@notif.CreatedAt.ToLocalTime().ToString("f")">
+                                @notif.CreatedAt.ToLocalTime().ToString("g")
+                            </span>
+                        </div>
+                    </a>
+
+                    <!-- Indicador de lectura (Punto azul animado) -->
+                    @if (!notif.IsRead)
+                    {
+                        <div class="shrink-0 pt-2 flex items-center select-none" title="No leída">
+                            <span class="relative flex h-2 w-2">
+                                <span class="animate-ping absolute inline-flex h-full w-full rounded-full bg-brand opacity-75"></span>
+                                <span class="relative inline-flex rounded-full h-2 w-2 bg-brand"></span>
+                            </span>
+                        </div>
+                    }
+                </div>
+            }
+        }
+    </div>
+</div>
