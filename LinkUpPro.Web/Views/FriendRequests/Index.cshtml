@@ -1,0 +1,210 @@
+@model FriendRequestsViewModel
+@{
+    ViewData["Title"] = "Solicitudes de Amistad";
+}
+
+<div class="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 py-10">
+    <!-- Encabezado -->
+    <div class="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 mb-8">
+        <div>
+            <h1 class="text-3xl font-extrabold text-slate-900 tracking-tight flex items-center gap-3">
+                <i class="ph-bold ph-tray text-brand text-4xl"></i> Solicitudes de Amistad
+            </h1>
+            <p class="text-slate-500 mt-1">Gestione las solicitudes enviadas y recibidas.</p>
+        </div>
+        <div class="flex gap-3 shrink-0">
+            <a asp-controller="Friends" asp-action="Index" 
+               class="px-4 py-2.5 text-sm font-semibold rounded-xl text-slate-700 bg-white border border-slate-200 hover:bg-slate-50 transition flex items-center gap-2">
+                <i class="ph-bold ph-users text-lg text-slate-500"></i> Mis Amigos
+            </a>
+            <a asp-action="Create" 
+               class="px-4 py-2.5 text-sm font-semibold rounded-xl text-white bg-brand hover:bg-brand-hover transition shadow-sm flex items-center gap-2">
+                <i class="ph-bold ph-user-plus text-lg"></i> Nueva Solicitud
+            </a>
+        </div>
+    </div>
+
+    <!-- Alertas -->
+    @if (TempData["SuccessMessage"] != null)
+    {
+        <div class="bg-emerald-50 border border-emerald-200 text-emerald-800 rounded-2xl p-4 mb-6 text-sm flex items-start gap-3">
+            <i class="ph-bold ph-check-circle text-lg mt-0.5 shrink-0 text-emerald-600"></i>
+            <div>@TempData["SuccessMessage"]</div>
+        </div>
+    }
+    @if (TempData["ErrorMessage"] != null)
+    {
+        <div class="bg-red-50 border border-red-200 text-red-800 rounded-2xl p-4 mb-6 text-sm flex items-start gap-3">
+            <i class="ph-bold ph-warning-circle text-lg mt-0.5 shrink-0 text-red-600"></i>
+            <div>@TempData["ErrorMessage"]</div>
+        </div>
+    }
+
+    <!-- Seccion 1: Solicitudes Recibidas Pendientes -->
+    <div class="mb-10">
+        <h2 class="text-xl font-bold text-slate-900 mb-4 flex items-center gap-2">
+            <i class="ph-bold ph-arrow-down-left text-blue-600"></i> Solicitudes Recibidas (@Model.ReceivedRequests.Count)
+        </h2>
+
+        @if (Model.ReceivedRequests.Count == 0)
+        {
+            <div class="bg-white border border-slate-200 rounded-2xl p-8 text-center shadow-xs">
+                <div class="h-12 w-12 bg-slate-50 text-slate-400 rounded-full flex items-center justify-center mx-auto mb-3">
+                    <i class="ph-bold ph-tray text-xl"></i>
+                </div>
+                <p class="text-slate-500 text-sm">No tiene solicitudes de amistad pendientes de respuesta.</p>
+            </div>
+        }
+        else
+        {
+            <div class="bg-white border border-slate-200 rounded-2xl shadow-xs overflow-hidden divide-y divide-slate-100">
+                @foreach (var req in Model.ReceivedRequests)
+                {
+                    <div class="p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                        <div class="flex items-center gap-4 min-w-0">
+                            <img src="@(string.IsNullOrEmpty(req.SenderProfilePicturePath) ? "/uploads/profiles/default.png" : req.SenderProfilePicturePath)" 
+                                 class="h-12 w-12 rounded-full object-cover border border-slate-100 shadow-xs" 
+                                 alt="Avatar de @req.SenderFirstName" />
+                            <div class="min-w-0">
+                                <h3 class="text-sm font-bold text-slate-900 truncate">@req.SenderFirstName @req.SenderLastName</h3>
+                                <p class="text-xs text-slate-400 select-all font-medium">@@@req.SenderUsername</p>
+                                
+                                <!-- Amigos en comun -->
+                                <div class="flex items-center gap-1.5 mt-1 text-[11px] font-semibold text-slate-500">
+                                    <i class="ph-bold ph-users-three"></i> @req.MutualFriendsCount @(req.MutualFriendsCount == 1 ? "amigo en común" : "amigos en común")
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="flex items-center justify-between sm:justify-end gap-3 w-full sm:w-auto mt-2 sm:mt-0">
+                            <span class="text-[11px] text-slate-400 block sm:hidden">Recibida @req.CreatedAt.ToLocalTime().ToString("dd/MM/yyyy HH:mm")</span>
+                            <span class="text-[11px] text-slate-400 hidden sm:block mr-2">@req.CreatedAt.ToLocalTime().ToString("dd/MM/yyyy HH:mm")</span>
+
+                            <div class="flex gap-2">
+                                <form method="post" asp-action="Reject" class="inline">
+                                    @Html.AntiForgeryToken()
+                                    <input type="hidden" name="requestId" value="@req.Id" />
+                                    <button type="submit" 
+                                            onclick="return confirm('¿Está seguro que desea rechazar la solicitud de amistad de @req.SenderFirstName @req.SenderLastName?')"
+                                            class="px-3.5 py-2 text-xs font-semibold rounded-lg text-red-600 bg-red-50 hover:bg-red-100 transition flex items-center gap-1">
+                                        <i class="ph-bold ph-x"></i> Rechazar
+                                    </button>
+                                </form>
+
+                                <form method="post" asp-action="Accept" class="inline">
+                                    @Html.AntiForgeryToken()
+                                    <input type="hidden" name="requestId" value="@req.Id" />
+                                    <button type="submit" 
+                                            onclick="return confirm('¿Está seguro que desea aceptar la solicitud de amistad de @req.SenderFirstName @req.SenderLastName?')"
+                                            class="px-3.5 py-2 text-xs font-semibold rounded-lg text-white bg-brand hover:bg-brand-hover transition flex items-center gap-1">
+                                        <i class="ph-bold ph-check"></i> Aceptar
+                                    </button>
+                                </form>
+                            </div>
+                        </div>
+                    </div>
+                }
+            </div>
+        }
+    </div>
+
+    <!-- Seccion 2: Historial de Solicitudes Enviadas -->
+    <div>
+        <h2 class="text-xl font-bold text-slate-900 mb-4 flex items-center gap-2">
+            <i class="ph-bold ph-clock-counter-clockwise text-slate-600"></i> Historial de Solicitudes Enviadas
+        </h2>
+
+        @if (Model.SentRequests.Count == 0)
+        {
+            <div class="bg-white border border-slate-200 rounded-2xl p-8 text-center shadow-xs">
+                <div class="h-12 w-12 bg-slate-50 text-slate-400 rounded-full flex items-center justify-center mx-auto mb-3">
+                    <i class="ph-bold ph-paper-plane-tilt"></i>
+                </div>
+                <p class="text-slate-500 text-sm">No ha enviado solicitudes de amistad visibles en su historial.</p>
+            </div>
+        }
+        else
+        {
+            <div class="bg-white border border-slate-200 rounded-2xl shadow-xs overflow-hidden divide-y divide-slate-100">
+                @foreach (var req in Model.SentRequests)
+                {
+                    <div class="p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                        <div class="flex items-center gap-4 min-w-0">
+                            <img src="@(string.IsNullOrEmpty(req.ReceiverProfilePicturePath) ? "/uploads/profiles/default.png" : req.ReceiverProfilePicturePath)" 
+                                 class="h-12 w-12 rounded-full object-cover border border-slate-100 shadow-xs" 
+                                 alt="Avatar de @req.ReceiverFirstName" />
+                            <div class="min-w-0">
+                                <h3 class="text-sm font-bold text-slate-900 truncate">@req.ReceiverFirstName @req.ReceiverLastName</h3>
+                                <p class="text-xs text-slate-400 select-all font-medium">@@@req.ReceiverUsername</p>
+                                
+                                <div class="flex items-center gap-3 mt-1.5">
+                                    <!-- Amigos en comun -->
+                                    <div class="flex items-center gap-1 text-[11px] font-semibold text-slate-500">
+                                        <i class="ph-bold ph-users-three"></i> @req.MutualFriendsCount
+                                    </div>
+                                    <!-- Estado -->
+                                    @if (req.State == FriendRequestState.Pending)
+                                    {
+                                        <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-50 text-amber-700 border border-amber-200">
+                                            <i class="ph-bold ph-clock"></i> Pendiente
+                                        </span>
+                                    }
+                                    else if (req.State == FriendRequestState.Accepted)
+                                    {
+                                        <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200">
+                                            <i class="ph-bold ph-check"></i> Aceptada
+                                        </span>
+                                    }
+                                    else if (req.State == FriendRequestState.Rejected)
+                                    {
+                                        <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-red-50 text-red-700 border border-red-200">
+                                            <i class="ph-bold ph-x"></i> Rechazada
+                                        </span>
+                                    }
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="flex items-center justify-between sm:justify-end gap-3 w-full sm:w-auto mt-2 sm:mt-0">
+                            <div class="text-[11px] text-slate-400 text-left sm:text-right shrink-0">
+                                <div>Enviada: @req.CreatedAt.ToLocalTime().ToString("dd/MM/yyyy HH:mm")</div>
+                                @if (req.RespondedAt.HasValue)
+                                {
+                                    <div class="mt-0.5 text-slate-500 font-medium">Respuesta: @req.RespondedAt.Value.ToLocalTime().ToString("dd/MM/yyyy HH:mm")</div>
+                                }
+                            </div>
+
+                            <div class="shrink-0">
+                                @if (req.State == FriendRequestState.Pending)
+                                {
+                                    <form method="post" asp-action="Cancel" class="inline">
+                                        @Html.AntiForgeryToken()
+                                        <input type="hidden" name="requestId" value="@req.Id" />
+                                        <button type="submit" 
+                                                onclick="return confirm('¿Está seguro que desea cancelar la solicitud de amistad enviada a @req.ReceiverFirstName @req.ReceiverLastName?')"
+                                                class="px-3.5 py-2 text-xs font-semibold rounded-lg text-slate-600 bg-slate-50 hover:bg-slate-100 border border-slate-200 transition flex items-center gap-1">
+                                            <i class="ph-bold ph-trash"></i> Cancelar
+                                        </button>
+                                    </form>
+                                }
+                                else
+                                {
+                                    <form method="post" asp-action="DeleteHistory" class="inline">
+                                        @Html.AntiForgeryToken()
+                                        <input type="hidden" name="requestId" value="@req.Id" />
+                                        <button type="submit" 
+                                                onclick="return confirm('¿Está seguro que desea eliminar esta solicitud de su historial?')"
+                                                class="px-3 py-2 text-xs font-semibold rounded-lg text-slate-400 hover:text-slate-600 hover:bg-slate-50 transition" 
+                                                title="Eliminar del historial">
+                                            <i class="ph-bold ph-trash"></i>
+                                        </button>
+                                    </form>
+                                }
+                            </div>
+                        </div>
+                    </div>
+                }
+            </div>
+        }
+    </div>
+</div>

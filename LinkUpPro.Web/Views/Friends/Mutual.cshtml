@@ -1,0 +1,62 @@
+@model List<FriendDto>
+@{
+    ViewData["Title"] = "Amigos en Común";
+}
+
+<div class="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-10">
+    <!-- Encabezado -->
+    <div class="mb-8">
+        <h1 class="text-3xl font-extrabold text-slate-900 tracking-tight flex items-center gap-3">
+            <i class="ph-bold ph-users-three text-brand text-4xl"></i> Amigos en Común
+        </h1>
+        <p class="text-slate-500 mt-1">Usuarios que mantienen una amistad activa con ambos.</p>
+    </div>
+
+    <!-- Listado -->
+    @if (Model.Count == 0)
+    {
+        <div class="bg-white border border-slate-200 rounded-2xl p-12 text-center shadow-xs">
+            <div class="h-16 w-16 bg-slate-50 text-slate-400 rounded-full flex items-center justify-center mx-auto mb-4">
+                <i class="ph-bold ph-users-three text-3xl"></i>
+            </div>
+            <h3 class="text-base font-bold text-slate-900">Sin amigos en común</h3>
+            <p class="text-slate-500 text-sm mt-1">No tienen amigos en común con este usuario.</p>
+            <a asp-action="Index" class="mt-4 inline-flex text-sm font-bold text-brand hover:underline">Volver a mis amigos</a>
+        </div>
+    }
+    else
+    {
+        <div class="bg-white border border-slate-200 rounded-2xl shadow-xs overflow-hidden divide-y divide-slate-100">
+            @foreach (var friend in Model)
+            {
+                <div class="p-5 flex items-center justify-between gap-4">
+                    <div class="flex items-center gap-4 min-w-0">
+                        <img src="@(string.IsNullOrEmpty(friend.ProfilePicturePath) ? "/uploads/profiles/default.png" : friend.ProfilePicturePath)" 
+                             class="h-12 w-12 rounded-full object-cover border border-slate-100" 
+                             alt="Avatar de @friend.FirstName" />
+                        <div class="min-w-0">
+                            <!-- Enlace al perfil (Amigos verificados) -->
+                            <a href="#" class="block text-sm font-bold text-slate-900 hover:text-brand truncate">
+                                @friend.FirstName @friend.LastName
+                            </a>
+                            <p class="text-xs text-slate-400 mt-0.5 select-all font-medium">@@@friend.Username</p>
+                        </div>
+                    </div>
+                    
+                    <a asp-action="Mutual" asp-route-id="@friend.Id" 
+                       class="text-xs font-semibold px-3 py-1.5 bg-slate-50 hover:bg-slate-100 border border-slate-200 text-slate-700 rounded-lg transition">
+                        Ver amigos en común
+                    </a>
+                </div>
+            }
+        </div>
+    }
+
+    <!-- Botones de Accion -->
+    <div class="flex gap-4 mt-8 justify-end">
+        <a asp-action="Index" 
+           class="px-5 py-2.5 border border-slate-200 text-sm font-semibold rounded-xl text-slate-700 bg-white hover:bg-slate-50 transition">
+            Volver
+        </a>
+    </div>
+</div>

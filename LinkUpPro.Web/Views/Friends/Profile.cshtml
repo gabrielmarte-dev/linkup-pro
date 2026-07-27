@@ -1,0 +1,179 @@
+@{
+    var friend = ViewBag.Friend as LinkUpPro.Core.Domain.Entities.User;
+    var mutualCount = (int)ViewBag.MutualFriendsCount;
+    var posts = ViewBag.Posts as List<PostDto>;
+    ViewData["Title"] = $"Perfil de {friend?.FirstName}";
+    var userId = User.FindFirst(System.Security.Claims.ClaimTypes.NameIdentifier)?.Value;
+}
+
+<div class="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-10">
+    @if (friend != null)
+    {
+        <!-- Encabezado de la pagina -->
+        <div class="mb-6">
+            <a asp-controller="Friends" asp-action="Index" class="inline-flex items-center gap-2 text-slate-500 hover:text-slate-800 text-sm font-semibold transition cursor-pointer">
+                <i class="ph-bold ph-arrow-left"></i> Volver a Amigos
+            </a>
+        </div>
+
+        <!-- Tarjeta Principal de Informacion del Amigo -->
+        <div class="bg-white border border-slate-200 rounded-2xl p-6 sm:p-8 shadow-sm flex flex-col md:flex-row gap-6 items-center md:items-start mb-10">
+            <!-- Foto de Perfil -->
+            <img src="@(string.IsNullOrEmpty(friend.ProfilePicturePath) ? "/uploads/profiles/default.png" : friend.ProfilePicturePath)" 
+                 class="h-28 w-28 rounded-full object-cover border-4 border-slate-100 shadow-md shrink-0" 
+                 alt="Foto de @friend.FirstName" />
+
+            <!-- Datos e Interacciones -->
+            <div class="flex-grow text-center md:text-left space-y-4">
+                <div>
+                    <h1 class="text-2xl font-extrabold text-slate-900">@friend.FirstName @friend.LastName</h1>
+                    <p class="text-slate-400 text-sm">@@@friend.UserName</p>
+                </div>
+
+                <div class="flex flex-wrap items-center justify-center md:justify-start gap-4 text-xs font-semibold text-slate-500">
+                    <span class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-slate-50 border border-slate-250">
+                        <i class="ph ph-calendar text-sm"></i> Registrado el @friend.CreatedAt.ToLocalTime().ToString("dd/MM/yyyy")
+                    </span>
+
+                    <a asp-controller="Friends" asp-action="Mutual" asp-route-id="@friend.Id" 
+                       class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-blue-50/50 hover:bg-blue-50 text-brand border border-blue-100 transition cursor-pointer">
+                        <i class="ph-bold ph-users-three text-sm"></i> @mutualCount @(mutualCount == 1 ? "amigo en común" : "amigos en común")
+                    </a>
+                </div>
+            </div>
+        </div>
+
+        <!-- Seccion de Publicaciones -->
+        <div class="max-w-3xl mx-auto space-y-6">
+            <h2 class="text-sm font-bold text-slate-800 uppercase tracking-wider pl-1 select-none">Publicaciones de @friend.FirstName</h2>
+
+            <div class="space-y-6">
+                @if (posts == null || posts.Count == 0)
+                {
+                    <div class="bg-white border border-slate-200 rounded-2xl p-8 shadow-xs text-center flex flex-col items-center justify-center min-h-[200px]">
+                        <div class="h-10 w-10 rounded-full bg-slate-50 flex items-center justify-center text-slate-400 mb-3">
+                            <i class="ph-bold ph-newspaper text-xl"></i>
+                        </div>
+                        <p class="text-slate-500 font-medium text-xs">@friend.FirstName todavía no ha realizado ninguna publicación.</p>
+                    </div>
+                }
+                else
+                {
+                    @foreach (var post in posts)
+                    {
+                        <div class="bg-white border border-slate-200 rounded-2xl p-6 shadow-xs flex flex-col gap-4">
+                            <!-- Encabezado del Post -->
+                            <div class="flex items-center gap-3">
+                                <img src="@(string.IsNullOrEmpty(post.UserProfilePicturePath) ? "/uploads/profiles/default.png" : post.UserProfilePicturePath)" 
+                                     class="h-10 w-10 rounded-full object-cover border border-slate-100" 
+                                     alt="Avatar" />
+                                <div>
+                                    <div class="flex items-center gap-1.5">
+                                        <span class="font-bold text-slate-900 text-xs">@post.UserFirstName @post.UserLastName</span>
+                                        <span class="text-slate-400 text-[10px]">@@@post.UserUsername</span>
+                                    </div>
+                                    <div class="flex items-center gap-1 mt-0.5">
+                                        <span class="text-slate-400 text-[10px]" title="@post.CreatedAt.ToLocalTime().ToString("f")">
+                                            @post.CreatedAt.ToLocalTime().ToString("g")
+                                        </span>
+                                        @if (post.UpdatedAt.HasValue)
+                                        {
+                                            <span class="inline-flex items-center px-1.5 py-0.5 rounded-sm bg-slate-100 text-slate-655 text-[8px] font-medium border border-slate-200 select-none">
+                                                Editada
+                                            </span>
+                                        }
+                                    </div>
+                                </div>
+                            </div>
+
+                            <!-- Contenido -->
+                            <p class="text-slate-850 text-xs whitespace-pre-line leading-relaxed">
+                                @post.Content
+                            </p>
+
+                            <!-- Multimedia -->
+                            @if (post.ContentType == PostContentType.Image && !string.IsNullOrEmpty(post.ImagePath))
+                            {
+                                <div class="rounded-xl overflow-hidden border border-slate-150 bg-slate-50 max-h-[300px]">
+                                    <img src="@post.ImagePath" class="w-full object-cover" alt="Recurso" />
+                                </div>
+                            }
+                            else if (post.ContentType == PostContentType.Video && !string.IsNullOrEmpty(post.YouTubeVideoId))
+                            {
+                                <div class="rounded-xl overflow-hidden aspect-video border border-slate-150 bg-black">
+                                    <iframe class="w-full h-full" 
+                                            src="https://www.youtube.com/embed/@post.YouTubeVideoId" 
+                                            title="Reproductor de YouTube" 
+                                            frameborder="0" 
+                                            allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" 
+                                            allowfullscreen></iframe>
+                                </div>
+                            }
+
+                            <!-- Barra de Reacciones e Interaccion -->
+                            <div class="pt-4 border-t border-slate-100 flex items-center justify-between">
+                                <div class="flex items-center gap-1.5">
+                                    <!-- Boton Me Gusta -->
+                                    @if (post.CurrentUserReaction == ReactionType.Like)
+                                    {
+                                        <form asp-controller="Posts" asp-action="RemoveReaction" method="post" class="inline">
+                                            @Html.AntiForgeryToken()
+                                            <input type="hidden" name="postId" value="@post.Id" />
+                                            <button type="submit" class="flex items-center gap-1 px-3 py-1.5 rounded-full bg-blue-50 text-brand border border-blue-100 text-[10px] font-bold transition cursor-pointer">
+                                                <i class="ph-bold ph-thumbs-up"></i>
+                                                <span>@post.LikesCount</span>
+                                            </button>
+                                        </form>
+                                    }
+                                    else
+                                    {
+                                        <form asp-controller="Posts" asp-action="React" method="post" class="inline">
+                                            @Html.AntiForgeryToken()
+                                            <input type="hidden" name="postId" value="@post.Id" />
+                                            <input type="hidden" name="reactionType" value="1" />
+                                            <button type="submit" class="flex items-center gap-1 px-3 py-1.5 rounded-full text-slate-500 hover:bg-slate-55 text-[10px] font-bold transition cursor-pointer">
+                                                <i class="ph ph-thumbs-up"></i>
+                                                <span>@post.LikesCount</span>
+                                            </button>
+                                        </form>
+                                    }
+
+                                    <!-- Boton No Me Gusta -->
+                                    @if (post.CurrentUserReaction == ReactionType.Dislike)
+                                    {
+                                        <form asp-controller="Posts" asp-action="RemoveReaction" method="post" class="inline">
+                                            @Html.AntiForgeryToken()
+                                            <input type="hidden" name="postId" value="@post.Id" />
+                                            <button type="submit" class="flex items-center gap-1 px-3 py-1.5 rounded-full bg-rose-50 text-rose-600 border border-rose-100 text-[10px] font-bold transition cursor-pointer">
+                                                <i class="ph-bold ph-thumbs-down"></i>
+                                                <span>@post.DislikesCount</span>
+                                            </button>
+                                        </form>
+                                    }
+                                    else
+                                    {
+                                        <form asp-controller="Posts" asp-action="React" method="post" class="inline">
+                                            @Html.AntiForgeryToken()
+                                            <input type="hidden" name="postId" value="@post.Id" />
+                                            <input type="hidden" name="reactionType" value="2" />
+                                            <button type="submit" class="flex items-center gap-1 px-3 py-1.5 rounded-full text-slate-500 hover:bg-slate-55 text-[10px] font-bold transition cursor-pointer">
+                                                <i class="ph ph-thumbs-down"></i>
+                                                <span>@post.DislikesCount</span>
+                                            </button>
+                                        </form>
+                                    }
+                                </div>
+
+                                <!-- Detalle Comentarios -->
+                                <a asp-controller="Posts" asp-action="Details" asp-route-id="@post.Id" class="flex items-center gap-1.5 px-3 py-1.5 rounded-full text-slate-500 hover:bg-slate-55 text-[10px] font-bold transition cursor-pointer">
+                                    <i class="ph ph-chat-circle"></i>
+                                    <span>Comentarios</span>
+                                </a>
+                            </div>
+                        </div>
+                    }
+                }
+            </div>
+        </div>
+    }
+</div>
