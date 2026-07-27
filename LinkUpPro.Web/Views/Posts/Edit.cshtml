@@ -1,0 +1,98 @@
+@model EditPostViewModel
+@{
+    ViewData["Title"] = "Editar Publicación";
+}
+
+<div class="max-w-3xl mx-auto px-4 sm:px-6 lg:px-8 py-10">
+    <div class="bg-white border border-slate-200 rounded-2xl p-6 sm:p-8 shadow-xs">
+        <div class="flex items-center gap-3 border-b border-slate-100 pb-5 mb-6">
+            <a asp-controller="Home" asp-action="Index" class="text-slate-400 hover:text-slate-700 p-1 hover:bg-slate-50 rounded-lg transition" title="Volver al Inicio">
+                <i class="ph-bold ph-arrow-left text-xl"></i>
+            </a>
+            <h1 class="text-xl font-bold text-slate-900">Editar Publicación</h1>
+        </div>
+
+        <form asp-controller="Posts" asp-action="Edit" method="post" enctype="multipart/form-data" class="space-y-5">
+            @Html.AntiForgeryToken()
+            <input type="hidden" asp-for="Id" />
+            <input type="hidden" asp-for="ImagePath" />
+
+            <!-- Contenido de Texto -->
+            <div>
+                <label asp-for="Content" class="text-xs font-bold text-slate-700 block mb-1">Contenido de la Publicación</label>
+                <textarea asp-for="Content" placeholder="Edita tu publicación..." 
+                          class="w-full min-h-[140px] text-sm px-4 py-3 bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:border-brand focus:ring-1 focus:ring-brand outline-hidden transition resize-none"></textarea>
+                <span asp-validation-for="Content" class="text-xs text-rose-500 block mt-1"></span>
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <!-- Tipo de Contenido -->
+                <div>
+                    <label asp-for="ContentType" class="text-xs font-bold text-slate-700 block mb-1">Tipo de Recurso</label>
+                    <select asp-for="ContentType" id="ContentType" class="w-full text-sm px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:border-brand focus:ring-1 focus:ring-brand outline-hidden transition">
+                        <option value="1">Imagen</option>
+                        <option value="2">Video de YouTube</option>
+                    </select>
+                </div>
+
+                <!-- Privacidad -->
+                <div>
+                    <label asp-for="Privacy" class="text-xs font-bold text-slate-700 block mb-1">Privacidad</label>
+                    <select asp-for="Privacy" class="w-full text-sm px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:border-brand focus:ring-1 focus:ring-brand outline-hidden transition">
+                        <option value="1">Solo amigos</option>
+                        <option value="2">Solo yo</option>
+                    </select>
+                </div>
+            </div>
+
+            <!-- Grupo Condicional: Imagen -->
+            <div id="image-upload-group" class="hidden space-y-3">
+                @if (!string.IsNullOrEmpty(Model.ImagePath))
+                {
+                    <div>
+                        <label class="text-xs font-bold text-slate-500 block mb-1.5">Imagen Actual</label>
+                        <div class="rounded-xl overflow-hidden border border-slate-200 max-w-xs bg-slate-50">
+                            <img src="@Model.ImagePath" class="h-40 w-full object-cover" alt="Actual" />
+                        </div>
+                    </div>
+                }
+                <div>
+                    <label class="text-xs font-bold text-slate-700 block mb-1">Subir Nueva Imagen (Opcional, Máx 5MB)</label>
+                    <input asp-for="NewImageFile" id="NewImageFile" type="file" accept="image/*" 
+                           class="w-full text-xs text-slate-500 file:mr-4 file:py-2 file:px-4 file:rounded-xl file:border-0 file:text-xs file:font-semibold file:bg-blue-50 file:text-brand hover:file:bg-blue-100 cursor-pointer" />
+                    <span asp-validation-for="NewImageFile" class="text-xs text-rose-500 block mt-1"></span>
+                </div>
+            </div>
+
+            <!-- Grupo Condicional: Video de YouTube -->
+            <div id="video-url-group" class="hidden">
+                <label asp-for="YouTubeUrl" class="text-xs font-bold text-slate-700 block mb-1">Enlace de Video de YouTube</label>
+                <input asp-for="YouTubeUrl" id="YouTubeUrl" type="text" placeholder="https://www.youtube.com/watch?v=..." 
+                       class="w-full text-sm px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:border-brand focus:ring-1 focus:ring-brand outline-hidden transition" />
+                <span asp-validation-for="YouTubeUrl" class="text-xs text-rose-500 block mt-1"></span>
+            </div>
+
+            <!-- Permitir comentarios -->
+            <div class="pt-2">
+                <label class="flex items-center gap-2.5 text-xs font-medium text-slate-700 select-none cursor-pointer">
+                    <input asp-for="AllowComments" type="checkbox" class="h-4.5 w-4.5 rounded-sm border-slate-350 text-brand focus:ring-brand" />
+                    Permitir comentarios en esta publicación
+                </label>
+            </div>
+
+            <!-- Botones de Accion -->
+            <div class="flex items-center justify-end gap-3 pt-5 border-t border-slate-100">
+                <a asp-controller="Home" asp-action="Index" class="px-5 py-2.5 bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold rounded-xl transition cursor-pointer">
+                    Cancelar
+                </a>
+                <button type="submit" class="px-5 py-2.5 bg-brand hover:bg-brand-hover text-white text-xs font-semibold rounded-xl transition shadow-sm cursor-pointer">
+                    Guardar Cambios
+                </button>
+            </div>
+        </form>
+    </div>
+</div>
+
+@section Scripts {
+    <script src="~/js/posts/feed.js"></script>
+}

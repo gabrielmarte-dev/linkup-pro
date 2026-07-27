@@ -1,0 +1,381 @@
+@model PostDto
+@{
+    ViewData["Title"] = "Detalle de Publicación";
+    var userId = User.FindFirst(System.Security.Claims.ClaimTypes.NameIdentifier)?.Value;
+
+    async Task RenderComment(CommentDto comment, int depth = 0)
+    {
+        var indentClass = depth > 0 ? "ml-8 border-l-2 border-slate-100 pl-4 mt-4" : "mt-6";
+        <div class="flex flex-col gap-2.5 @indentClass" id="comment-card-@comment.Id">
+            <div class="flex items-start justify-between group">
+                <div class="flex items-start gap-3">
+                    <img src="@(string.IsNullOrEmpty(comment.SenderProfilePicturePath) ? "/uploads/profiles/default.png" : comment.SenderProfilePicturePath)" 
+                         class="h-9 w-9 rounded-full object-cover border border-slate-100 mt-0.5 shrink-0" 
+                         alt="Avatar" />
+                    <div>
+                        <div class="flex items-center gap-2">
+                            @if (comment.IsFriendWithCurrentUser)
+                            {
+                                <a asp-controller="Profile" asp-action="Index" asp-route-userId="@comment.SenderId" class="font-bold text-slate-900 text-xs hover:underline cursor-pointer">
+                                    @comment.SenderFirstName @comment.SenderLastName
+                                </a>
+                            }
+                            else if (comment.SenderId == userId)
+                            {
+                                <a asp-controller="Profile" asp-action="Index" class="font-bold text-slate-900 text-xs hover:underline cursor-pointer">
+                                    @comment.SenderFirstName @comment.SenderLastName
+                                </a>
+                            }
+                            else
+                            {
+                                <span class="font-bold text-slate-955 text-xs select-none">
+                                    @comment.SenderFirstName @comment.SenderLastName
+                                </span>
+                            }
+                            <span class="text-slate-400 text-[10px]">@@@comment.SenderUsername</span>
+                            <span class="text-slate-300 text-xs select-none">•</span>
+                            <span class="text-slate-400 text-[10px]" title="@comment.CreatedAt.ToLocalTime().ToString("f")">
+                                @comment.CreatedAt.ToLocalTime().ToString("g")
+                            </span>
+                            @if (comment.IsEdited)
+                            {
+                                <span class="inline-flex items-center px-1.5 py-0.5 rounded-sm bg-slate-100 text-slate-500 text-[8px] font-medium border border-slate-200 select-none">
+                                    Editado
+                                </span>
+                            }
+                        </div>
+
+                        <!-- Texto del Comentario / Edit Form -->
+                        <div class="mt-1">
+                            @if (comment.IsDeleted)
+                            {
+                                <p class="text-slate-400 text-xs italic select-none">
+                                    Este comentario fue eliminado.
+                                </p>
+                            }
+                            else
+                            {
+                                <p id="comment-text-@comment.Id" class="text-slate-800 text-xs leading-relaxed">
+                                    @comment.Content
+                                </p>
+
+                                <!-- Formulario Oculto de Edicion -->
+                                <div id="edit-form-@comment.Id" class="hidden mt-2">
+                                    <form asp-controller="Comments" asp-action="Edit" method="post" class="flex gap-2">
+                                        @Html.AntiForgeryToken()
+                                        <input type="hidden" name="commentId" value="@comment.Id" />
+                                        <textarea name="content" required maxlength="500" 
+                                                  class="w-full min-h-[60px] text-xs px-3 py-2 bg-slate-55 border border-slate-200 rounded-xl focus:bg-white focus:border-brand outline-hidden transition resize-none">@comment.Content</textarea>
+                                        <div class="flex flex-col gap-1.5 justify-end">
+                                            <button type="submit" class="bg-brand hover:bg-brand-hover text-white text-[10px] font-bold px-3 py-1.5 rounded-lg transition cursor-pointer">
+                                                Guardar
+                                            </button>
+                                            <button type="button" onclick="toggleEditForm(@comment.Id)" class="bg-slate-100 hover:bg-slate-200 text-slate-600 text-[10px] font-bold px-3 py-1.5 rounded-lg transition cursor-pointer">
+                                                Cancelar
+                                            </button>
+                                        </div>
+                                    </form>
+                                </div>
+                            }
+                        </div>
+
+                        <!-- Controles interactivos -->
+                        @if (!comment.IsDeleted)
+                        {
+                            <div class="flex items-center gap-3 mt-1.5 select-none">
+                                @if (Model.AllowComments)
+                                {
+                                    <button type="button" onclick="toggleReplyForm(@comment.Id)" class="text-slate-400 hover:text-slate-700 text-[10px] font-bold transition flex items-center gap-0.5 cursor-pointer">
+                                        <i class="ph ph-chat-centered-text"></i> Responder
+                                    </button>
+                                }
+                                @if (comment.SenderId == userId)
+                                {
+                                    <button type="button" onclick="toggleEditForm(@comment.Id)" class="text-slate-400 hover:text-brand text-[10px] font-bold transition flex items-center gap-0.5 cursor-pointer">
+                                        <i class="ph ph-pencil-line"></i> Editar
+                                    </button>
+                                    <form asp-controller="Comments" asp-action="Delete" method="post" class="inline" onsubmit="return confirm('¿Está seguro que desea eliminar este comentario?')">
+                                        @Html.AntiForgeryToken()
+                                        <input type="hidden" name="commentId" value="@comment.Id" />
+                                        <button type="submit" class="text-slate-400 hover:text-rose-600 text-[10px] font-bold transition flex items-center gap-0.5 cursor-pointer">
+                                            <i class="ph ph-trash"></i> Eliminar
+                                        </button>
+                                    </form>
+                                }
+                            </div>
+                        }
+                    </div>
+                </div>
+            </div>
+
+            <!-- Formulario Oculto de Respuesta (Anidado) -->
+            @if (Model.AllowComments && !comment.IsDeleted)
+            {
+                <div id="reply-form-@comment.Id" class="hidden ml-12 mt-2 bg-slate-50 border border-slate-150 rounded-xl p-4">
+                    <form asp-controller="Comments" asp-action="Create" method="post" class="flex gap-3">
+                        @Html.AntiForgeryToken()
+                        <input type="hidden" name="postId" value="@Model.Id" />
+                        <input type="hidden" name="parentCommentId" value="@comment.Id" />
+                        <div class="flex-grow">
+                            <textarea name="content" required placeholder="Escribe una respuesta para @comment.SenderFirstName..." 
+                                      maxlength="500"
+                                      class="w-full min-h-[60px] text-xs px-3 py-2 bg-white border border-slate-200 rounded-xl focus:border-brand outline-hidden transition resize-none"></textarea>
+                        </div>
+                        <div class="flex flex-col gap-1.5 justify-end">
+                            <button type="submit" class="bg-brand hover:bg-brand-hover text-white text-[10px] font-bold px-4 py-2 rounded-lg transition cursor-pointer">
+                                Responder
+                            </button>
+                            <button type="button" onclick="toggleReplyForm(@comment.Id)" class="bg-slate-200 hover:bg-slate-350 text-slate-700 text-[10px] font-bold px-4 py-2 rounded-lg transition cursor-pointer">
+                                Cerrar
+                            </button>
+                        </div>
+                    </form>
+                </div>
+            }
+
+            <!-- Respuestas Anidadas Recursivamente -->
+            @if (comment.Replies != null && comment.Replies.Count > 0)
+            {
+                @foreach (var reply in comment.Replies)
+                {
+                    await RenderComment(reply, depth + 1);
+                }
+            }
+        </div>
+    }
+}
+
+<div class="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-10">
+    <!-- Mensajes de Estado -->
+    @if (TempData["SuccessMessage"] != null)
+    {
+        <div class="mb-6 p-4 rounded-xl bg-emerald-50 border border-emerald-100 text-emerald-800 text-sm flex items-center gap-2 shadow-xs">
+            <i class="ph-bold ph-check-circle text-lg"></i>
+            <span>@TempData["SuccessMessage"]</span>
+        </div>
+    }
+    @if (TempData["ErrorMessage"] != null)
+    {
+        <div class="mb-6 p-4 rounded-xl bg-rose-50 border border-rose-100 text-rose-800 text-sm flex items-center gap-2 shadow-xs">
+            <i class="ph-bold ph-warning-circle text-lg"></i>
+            <span>@TempData["ErrorMessage"]</span>
+        </div>
+    }
+
+    <!-- Boton Volver -->
+    <div class="mb-6">
+        <a asp-controller="Home" asp-action="Index" class="inline-flex items-center gap-2 text-slate-500 hover:text-slate-800 text-sm font-semibold transition cursor-pointer">
+            <i class="ph-bold ph-arrow-left"></i> Volver al Inicio
+        </a>
+    </div>
+
+    <!-- Publicacion Detallada -->
+    <div class="bg-white border border-slate-200 rounded-2xl p-6 sm:p-8 shadow-xs flex flex-col gap-6">
+        <!-- Autor y Metadata -->
+        <div class="flex items-start justify-between">
+            <div class="flex items-center gap-4">
+                <img src="@(string.IsNullOrEmpty(Model.UserProfilePicturePath) ? "/uploads/profiles/default.png" : Model.UserProfilePicturePath)" 
+                     class="h-12 w-12 rounded-full object-cover border border-slate-100 shadow-xs" 
+                     alt="Avatar" />
+                <div>
+                    <div class="flex items-center gap-2">
+                        <span class="font-bold text-slate-900 text-base">@Model.UserFirstName @Model.UserLastName</span>
+                        <span class="text-slate-400 text-sm">@@@Model.UserUsername</span>
+                    </div>
+                    <div class="flex items-center gap-1.5 mt-0.5">
+                        <span class="text-slate-400 text-xs" title="@Model.CreatedAt.ToLocalTime().ToString("f")">
+                            @Model.CreatedAt.ToLocalTime().ToString("g")
+                        </span>
+                        @if (Model.UpdatedAt.HasValue)
+                        {
+                            <span class="inline-flex items-center px-1.5 py-0.5 rounded-sm bg-slate-100 text-slate-600 text-[10px] font-medium border border-slate-200">
+                                Editada
+                            </span>
+                        }
+                        <span class="text-slate-300 text-xs">•</span>
+                        <span class="text-slate-450 text-xs flex items-center gap-0.5" title="@(Model.Privacy == PostPrivacy.FriendsOnly ? "Solo amigos" : "Solo yo")">
+                            @if (Model.Privacy == PostPrivacy.FriendsOnly)
+                            {
+                                <i class="ph ph-users text-sm"></i>
+                            }
+                            else
+                            {
+                                <i class="ph ph-lock text-sm"></i>
+                            }
+                        </span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Botones Autor -->
+            @if (Model.UserId == userId)
+            {
+                <div class="flex items-center gap-2">
+                    <a asp-controller="Posts" asp-action="Edit" asp-route-id="@Model.Id" class="text-slate-500 hover:text-brand p-2 rounded-xl hover:bg-slate-55 border border-slate-150 transition cursor-pointer" title="Editar">
+                        <i class="ph-bold ph-pencil-simple text-sm"></i>
+                    </a>
+                    <button type="button" onclick="confirmDeletePost(@Model.Id)" class="text-slate-500 hover:text-rose-600 p-2 rounded-xl hover:bg-slate-55 border border-slate-150 transition cursor-pointer" title="Eliminar">
+                        <i class="ph-bold ph-trash text-sm"></i>
+                    </button>
+                </div>
+            }
+        </div>
+
+        <!-- Cuerpo del Post -->
+        <p class="text-slate-800 text-base whitespace-pre-line leading-relaxed">
+            @Model.Content
+        </p>
+
+        <!-- Multimedia -->
+        @if (Model.ContentType == PostContentType.Image && !string.IsNullOrEmpty(Model.ImagePath))
+        {
+            <div class="rounded-xl overflow-hidden border border-slate-150 bg-slate-50">
+                <img src="@Model.ImagePath" class="w-full max-h-[350px] object-cover hover:scale-101 transition-transform duration-300" alt="Recurso" />
+            </div>
+        }
+        else if (Model.ContentType == PostContentType.Video && !string.IsNullOrEmpty(Model.YouTubeVideoId))
+        {
+            <div class="rounded-2xl overflow-hidden aspect-video border border-slate-200 bg-black">
+                <iframe class="w-full h-full" 
+                        src="https://www.youtube.com/embed/@Model.YouTubeVideoId" 
+                        title="YouTube video player" 
+                        frameborder="0" 
+                        allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" 
+                        allowfullscreen></iframe>
+            </div>
+        }
+
+        <!-- Reacciones -->
+        <div class="pt-4 border-t border-slate-100 flex items-center gap-2">
+            <!-- Boton Me Gusta -->
+            @if (Model.CurrentUserReaction == ReactionType.Like)
+            {
+                <form asp-controller="Posts" asp-action="RemoveReaction" method="post" class="inline">
+                    @Html.AntiForgeryToken()
+                    <input type="hidden" name="postId" value="@Model.Id" />
+                    <button type="submit" class="flex items-center gap-1.5 px-4 py-2 rounded-full bg-blue-50 text-brand border border-blue-100 text-xs font-bold transition cursor-pointer">
+                        <i class="ph-bold ph-thumbs-up"></i>
+                        <span>@Model.LikesCount Me gusta</span>
+                    </button>
+                </form>
+            }
+            else
+            {
+                <form asp-controller="Posts" asp-action="React" method="post" class="inline">
+                    @Html.AntiForgeryToken()
+                    <input type="hidden" name="postId" value="@Model.Id" />
+                    <input type="hidden" name="reactionType" value="1" />
+                    <button type="submit" class="flex items-center gap-1.5 px-4 py-2 rounded-full text-slate-500 hover:bg-slate-55 text-xs font-bold transition cursor-pointer">
+                        <i class="ph ph-thumbs-up"></i>
+                        <span>@Model.LikesCount Me gusta</span>
+                    </button>
+                </form>
+            }
+
+            <!-- Boton No Me Gusta -->
+            @if (Model.CurrentUserReaction == ReactionType.Dislike)
+            {
+                <form asp-controller="Posts" asp-action="RemoveReaction" method="post" class="inline">
+                    @Html.AntiForgeryToken()
+                    <input type="hidden" name="postId" value="@Model.Id" />
+                    <button type="submit" class="flex items-center gap-1.5 px-4 py-2 rounded-full bg-rose-50 text-rose-600 border border-rose-100 text-xs font-bold transition cursor-pointer">
+                        <i class="ph-bold ph-thumbs-down"></i>
+                        <span>@Model.DislikesCount No me gusta</span>
+                    </button>
+                </form>
+            }
+            else
+            {
+                <form asp-controller="Posts" asp-action="React" method="post" class="inline">
+                    @Html.AntiForgeryToken()
+                    <input type="hidden" name="postId" value="@Model.Id" />
+                    <input type="hidden" name="reactionType" value="2" />
+                    <button type="submit" class="flex items-center gap-1.5 px-4 py-2 rounded-full text-slate-500 hover:bg-slate-55 text-xs font-bold transition cursor-pointer">
+                        <i class="ph ph-thumbs-down"></i>
+                        <span>@Model.DislikesCount No me gusta</span>
+                    </button>
+                </form>
+            }
+        </div>
+    </div>
+
+    <!-- Seccion de Comentarios -->
+    <div class="mt-8 bg-white border border-slate-200 rounded-2xl p-6 sm:p-8 shadow-xs">
+        <h3 class="text-lg font-bold text-slate-900 mb-6 flex items-center gap-2">
+            <i class="ph-bold ph-chats text-brand"></i> Comentarios
+        </h3>
+
+        <!-- Formulario de Comentario de Primer Nivel -->
+        @if (Model.AllowComments)
+        {
+            <form asp-controller="Comments" asp-action="Create" method="post" class="mb-8">
+                @Html.AntiForgeryToken()
+                <input type="hidden" name="postId" value="@Model.Id" />
+                <div class="flex gap-4">
+                    <div class="flex-grow">
+                        <textarea name="content" required placeholder="Escribe un comentario..." 
+                                  maxlength="500"
+                                  class="w-full min-h-[80px] text-sm px-4 py-3 bg-slate-55 border border-slate-200 rounded-xl focus:bg-white focus:border-brand focus:ring-1 focus:ring-brand outline-hidden transition resize-none"></textarea>
+                    </div>
+                    <div class="self-end">
+                        <button type="submit" class="bg-brand hover:bg-brand-hover text-white text-xs font-semibold px-5 py-3 rounded-xl transition shadow-sm cursor-pointer h-full">
+                            Comentar
+                        </button>
+                    </div>
+                </div>
+            </form>
+        }
+        else
+        {
+            <div class="p-4 rounded-xl bg-slate-50 border border-slate-200 text-slate-500 text-xs font-medium mb-8 flex items-center gap-2 select-none">
+                <i class="ph-bold ph-lock-key-open"></i>
+                <span>Los comentarios están desactivados para esta publicación.</span>
+            </div>
+        }
+
+        <!-- Listado Jerarquico de Comentarios -->
+        <div class="space-y-6">
+            @if (Model.Comments == null || Model.Comments.Count == 0)
+            {
+                <div class="text-center py-6 text-slate-400 text-xs font-medium">
+                    Sin comentarios todavía. ¡Sé el primero en comentar!
+                </div>
+            }
+            else
+            {
+                @foreach (var c in Model.Comments)
+                {
+                    await RenderComment(c, 0);
+                }
+            }
+        </div>
+    </div>
+</div>
+
+<!-- Modal de Confirmacion de Eliminacion de Publicacion -->
+<div id="delete-post-modal" class="fixed inset-0 z-50 flex items-center justify-center bg-black/40 backdrop-blur-xs hidden">
+    <div class="bg-white rounded-2xl max-w-sm w-full p-6 shadow-xl border border-slate-200 mx-4">
+        <h4 class="text-base font-bold text-slate-900 flex items-center gap-2">
+            <i class="ph-bold ph-warning text-rose-600"></i> ¿Eliminar publicación?
+        </h4>
+        <p class="text-xs text-slate-500 mt-2 leading-relaxed">
+            ¿Está seguro que desea eliminar esta publicación? Esta acción ocultará la publicación y sus comentarios de la plataforma permanentemente.
+        </p>
+        <div class="mt-5 flex gap-3 justify-end">
+            <button type="button" id="cancel-delete-btn" class="px-4 py-2 bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold rounded-xl transition cursor-pointer">
+                Cancelar
+            </button>
+            <form id="delete-post-form" method="post" class="inline">
+                @Html.AntiForgeryToken()
+                <button type="submit" class="px-4 py-2 bg-rose-600 hover:bg-rose-700 text-white text-xs font-semibold rounded-xl transition cursor-pointer">
+                    Eliminar
+                </button>
+            </form>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script src="~/js/posts/feed.js"></script>
+    <script src="~/js/posts/comments.js"></script>
+}
