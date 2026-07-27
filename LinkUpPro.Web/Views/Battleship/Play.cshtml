@@ -1,0 +1,161 @@
+@model PlayViewModel
+@{
+    ViewData["Title"] = "¡Combate Naval! - Battleship";
+}
+
+<div id="play-container" data-match-id="@Model.MatchId" data-my-turn="@Model.IsMyTurn.ToString().ToLower()" class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+    <!-- Encabezado de la Partida -->
+    <div class="flex flex-col md:flex-row justify-between items-start md:items-center gap-4 mb-6 pb-6 border-b border-slate-200">
+        <div>
+            <div class="flex items-center gap-2 select-none">
+                <a asp-action="Index" class="text-slate-500 hover:text-slate-800 text-sm font-semibold transition cursor-pointer">
+                    <i class="ph-bold ph-arrow-left"></i> Volver a Battleship
+                </a>
+            </div>
+            <h1 class="text-2xl font-extrabold text-slate-900 tracking-tight mt-1.5 flex items-center gap-2">
+                Combate contra @Model.OpponentName
+            </h1>
+            <p class="text-slate-450 text-[10px] mt-0.5">@@@Model.OpponentUsername</p>
+        </div>
+
+        <div class="flex items-center gap-3">
+            <button type="button" onclick="window.location.reload()" class="px-4 py-2.5 bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold rounded-xl transition cursor-pointer flex items-center gap-1.5">
+                <i class="ph-bold ph-arrows-clockwise"></i> Refrescar
+            </button>
+            <a asp-action="SurrenderConfirm" asp-route-id="@Model.MatchId" class="px-4 py-2.5 bg-rose-50 hover:bg-rose-100 text-rose-700 text-xs font-semibold rounded-xl transition cursor-pointer flex items-center gap-1.5">
+                <i class="ph-bold ph-flag-banner"></i> Rendirse
+            </a>
+        </div>
+    </div>
+
+    <!-- Indicador de Turno Principal -->
+    <div class="mb-8 p-4 rounded-2xl border text-center transition shadow-xs @(Model.IsMyTurn ? "bg-emerald-50/50 border-emerald-200 text-emerald-800" : "bg-amber-50/50 border-amber-250 text-amber-850")">
+        @if (Model.IsMyTurn)
+        {
+            <div class="flex items-center justify-center gap-2 select-none">
+                <span class="relative flex h-3 w-3">
+                    <span class="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75"></span>
+                    <span class="relative inline-flex rounded-full h-3 w-3 bg-emerald-500"></span>
+                </span>
+                <span class="text-sm font-bold animate-pulse">¡ES SU TURNO DE DISPARAR! Haga clic en una casilla del Tablero de Ataques.</span>
+            </div>
+        }
+        else
+        {
+            <div class="flex items-center justify-center gap-2 select-none">
+                <span class="h-2 w-2 rounded-full bg-amber-500 animate-ping"></span>
+                <span class="text-sm font-semibold">Es turno del oponente @Model.OpponentUsername de disparar. Use el botón "Refrescar" para verificar si ya jugó.</span>
+            </div>
+        }
+    </div>
+
+    <!-- Grilla de Tableros -->
+    <div class="grid grid-cols-1 lg:grid-cols-2 gap-10 items-start">
+        <!-- Tablero Izquierdo: Tablero de Ataques (Oponente) -->
+        <div class="flex flex-col items-center">
+            <h3 class="text-sm font-bold text-slate-800 uppercase tracking-wider mb-4 flex items-center gap-1.5 select-none">
+                <i class="ph-bold ph-crosshair text-rose-600 text-base"></i> Tablero de Ataques
+            </h3>
+            
+            <div class="bg-white border border-slate-200 rounded-2xl p-4 sm:p-6 shadow-xs select-none">
+                <div class="inline-grid grid-cols-13 gap-1 text-center text-[10px] font-bold">
+                    <!-- Column headers -->
+                    <div class="h-7 w-7 flex items-center justify-center text-slate-400"></div>
+                    @for (int c = 1; c <= 12; c++)
+                    {
+                        <div class="h-7 w-7 flex items-center justify-center text-slate-450">@c</div>
+                    }
+
+                    @for (int r = 1; r <= 12; r++)
+                    {
+                        <!-- Row header -->
+                        <div class="h-7 w-7 flex items-center justify-center text-slate-450">@r</div>
+
+                        @for (int c = 1; c <= 12; c++)
+                        {
+                            var cellState = Model.AttackBoard[r, c];
+                            if (cellState == 'H')
+                            {
+                                <div class="h-7 w-7 rounded-sm border flex items-center justify-center text-white bg-red-500 border-red-500">
+                                    <i class="ph-bold ph-x"></i>
+                                </div>
+                            }
+                            else if (cellState == 'M')
+                            {
+                                <div class="h-7 w-7 rounded-sm border flex items-center justify-center text-white bg-emerald-500 border-emerald-500">
+                                    <i class="ph-bold ph-circle"></i>
+                                </div>
+                            }
+                            else
+                            {
+                                <div id="attack-cell-@r-@c" 
+                                     onclick="clickAttackCell(@r, @c)"
+                                     class="h-7 w-7 border border-slate-150 rounded-sm bg-slate-50 hover:bg-rose-100 hover:border-rose-300 cursor-pointer transition-colors flex items-center justify-center">
+                                </div>
+                            }
+                        }
+                    }
+                </div>
+            </div>
+            <p id="attack-feedback" class="text-[10px] font-bold text-slate-400 mt-3 select-none">
+                @(Model.IsMyTurn ? "Tablero listo para disparar." : $"Es turno del jugador {Model.OpponentName} de atacar")
+            </p>
+        </div>
+
+        <!-- Tablero Derecho: Mi Tablero (Flota propia y ataques recibidos) -->
+        <div class="flex flex-col items-center">
+            <h3 class="text-sm font-bold text-slate-800 uppercase tracking-wider mb-4 flex items-center gap-1.5 select-none">
+                <i class="ph-bold ph-shield text-brand text-base"></i> Mi Tablero
+            </h3>
+
+            <div class="bg-white border border-slate-200 rounded-2xl p-4 sm:p-6 shadow-xs select-none">
+                <div class="inline-grid grid-cols-13 gap-1 text-center text-[10px] font-bold">
+                    <!-- Column headers -->
+                    <div class="h-7 w-7 flex items-center justify-center text-slate-400"></div>
+                    @for (int c = 1; c <= 12; c++)
+                    {
+                        <div class="h-7 w-7 flex items-center justify-center text-slate-450">@c</div>
+                    }
+
+                    @for (int r = 1; r <= 12; r++)
+                    {
+                        <!-- Row header -->
+                        <div class="h-7 w-7 flex items-center justify-center text-slate-450">@r</div>
+
+                        @for (int c = 1; c <= 12; c++)
+                        {
+                            var cellState = Model.OwnBoard[r, c];
+                            string cellClass = "bg-slate-50";
+                            string cellIcon = "";
+
+                            if (cellState == 'H')
+                            {
+                                cellClass = "bg-red-500 border-red-500 text-white";
+                                cellIcon = "<i class='ph-bold ph-x text-xs'></i>";
+                            }
+                            else if (cellState == 'S')
+                            {
+                                cellClass = "bg-slate-700 border-slate-700 text-slate-300";
+                                cellIcon = "<span class='h-1.5 w-1.5 rounded-full bg-slate-400'></span>";
+                            }
+                            else if (cellState == 'M')
+                            {
+                                cellClass = "bg-emerald-500 border-emerald-500 text-white";
+                                cellIcon = "<i class='ph-bold ph-circle text-xs'></i>";
+                            }
+
+                            <div class="h-7 w-7 border border-slate-150 rounded-sm flex items-center justify-center @cellClass">
+                                @Html.Raw(cellIcon)
+                            </div>
+                        }
+                    }
+                </div>
+            </div>
+            <p class="text-[10px] font-bold text-slate-400 mt-3 select-none">Muestra la ubicación de sus barcos y ataques del rival.</p>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script src="~/js/battleship/play.js"></script>
+}

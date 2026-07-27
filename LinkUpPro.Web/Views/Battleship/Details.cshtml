@@ -1,0 +1,146 @@
+@model MatchDetailsViewModel
+@{
+    ViewData["Title"] = "Detalle de Partida - Battleship";
+}
+
+<div class="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-10">
+    <!-- Encabezado -->
+    <div class="mb-8">
+        <a asp-action="Index" class="inline-flex items-center gap-2 text-slate-500 hover:text-slate-800 text-sm font-semibold transition cursor-pointer mb-4">
+            <i class="ph-bold ph-arrow-left"></i> Volver al Historial
+        </a>
+        <h1 class="text-3xl font-extrabold text-slate-900 tracking-tight flex items-center gap-2 select-none">
+            <i class="ph-bold ph-file-text text-brand"></i> Resultado de la Partida
+        </h1>
+        <p class="text-slate-500 mt-1">Detalles, estadísticas y tableros históricos de su combate contra @Model.OpponentName.</p>
+    </div>
+
+    <!-- Tarjeta Resumen de Resultados -->
+    <div class="bg-white border border-slate-200 rounded-3xl p-6 sm:p-8 shadow-xs grid grid-cols-1 md:grid-cols-4 gap-6 items-center mb-8 text-center md:text-left">
+        <div>
+            <span class="text-[10px] font-bold text-slate-400 uppercase tracking-wider block">Resultado</span>
+            <span class="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full text-sm font-bold mt-1.5 @Model.OutcomeClass">
+                @if (Model.OutcomeText == "Victoria")
+                {
+                    <i class="ph-bold ph-trophy"></i> <span>¡Ganador!</span>
+                }
+                else
+                {
+                    <i class="ph-bold ph-skull"></i> <span>Derrota</span>
+                }
+            </span>
+        </div>
+
+        <div>
+            <span class="text-[10px] font-bold text-slate-400 uppercase tracking-wider block">Causa de Fin de Partida</span>
+            <span class="text-base font-bold text-slate-800 mt-1.5 block">@Model.ReasonText</span>
+        </div>
+
+        <div>
+            <span class="text-[10px] font-bold text-slate-400 uppercase tracking-wider block">Duración de Partida</span>
+            <span class="text-base font-bold text-slate-800 mt-1.5 block flex items-center justify-center md:justify-start gap-1">
+                <i class="ph ph-clock"></i> @Model.DurationHours horas
+            </span>
+        </div>
+
+        <div>
+            <span class="text-[10px] font-bold text-slate-400 uppercase tracking-wider block">Ganador Final</span>
+            <span class="text-base font-bold text-slate-800 mt-1.5 block">@Model.WinnerDisplay</span>
+        </div>
+    </div>
+
+    <!-- Controles de Pestañas / Tableros -->
+    <div class="flex flex-col items-center">
+        <!-- Navegacion de Pestañas (Botones con data-tab-target) -->
+        <div class="flex flex-wrap gap-2.5 mb-8 bg-slate-100 p-1.5 rounded-2xl border border-slate-200 select-none">
+            <button type="button" data-tab-target="tab-our-attacks" class="tab-btn px-4 py-2 text-xs font-bold rounded-xl transition cursor-pointer bg-white text-slate-900 shadow-xs">
+                Tablero de Ataque Propio
+            </button>
+            <button type="button" data-tab-target="tab-opponent-attacks" class="tab-btn px-4 py-2 text-xs font-bold rounded-xl transition cursor-pointer text-slate-600 hover:text-slate-900">
+                Ver tablero del otro jugador
+            </button>
+            <button type="button" data-tab-target="tab-our-position" class="tab-btn px-4 py-2 text-xs font-bold rounded-xl transition cursor-pointer text-slate-600 hover:text-slate-900">
+                Ver mi posicionamiento
+            </button>
+        </div>
+
+        <!-- Contenedores de Tableros (solo lectura) -->
+        <div class="w-full flex justify-center">
+            <!-- Pestaña 1: Tablero de Ataque Propio -->
+            <div id="tab-our-attacks" class="tab-content flex flex-col items-center">
+                <h3 class="text-xs font-bold text-slate-500 uppercase tracking-wider mb-4">Disparos realizados por mí contra @Model.OpponentName</h3>
+                <div class="bg-white border border-slate-200 rounded-3xl p-5 sm:p-7 shadow-xs">
+                    <div class="inline-grid grid-cols-13 gap-1 text-center text-[10px] font-bold select-none">
+                        <div class="h-6 w-6 flex items-center justify-center text-slate-400"></div>
+                        @for (int c = 1; c <= 12; c++)
+                        {
+                            <div class="h-6 w-6 flex items-center justify-center text-slate-400">@c</div>
+                        }
+                        @for (int r = 1; r <= 12; r++)
+                        {
+                            <div class="h-6 w-6 flex items-center justify-center text-slate-400">@r</div>
+                            @for (int c = 1; c <= 12; c++)
+                            {
+                                var cellState = Model.AttackBoard[r, c];
+                                <div class="h-6 w-6 border border-slate-100 rounded-xs flex items-center justify-center text-white
+                                            @(cellState == 'H' ? "bg-red-500 border-red-500" : (cellState == 'M' ? "bg-emerald-500 border-emerald-500" : "bg-slate-50"))">
+                                    @if (cellState == 'H')
+                                    {
+                                        <i class="ph-bold ph-x text-[10px]"></i>
+                                    }
+                                    else if (cellState == 'M')
+                                    {
+                                        <i class="ph-bold ph-circle text-[10px]"></i>
+                                    }
+                                </div>
+                            }
+                        }
+                    </div>
+                </div>
+            </div>
+
+            <!-- Pestaña 2: Ver tablero del otro jugador -->
+            <div id="tab-opponent-attacks" class="tab-content flex flex-col items-center hidden">
+                <h3 class="text-xs font-bold text-slate-500 uppercase tracking-wider mb-4">Disparos realizados por @Model.OpponentName contra mi flota</h3>
+                <div class="bg-white border border-slate-200 rounded-3xl p-5 sm:p-7 shadow-xs">
+                    <div class="inline-grid grid-cols-13 gap-1 text-center text-[10px] font-bold select-none">
+                        <div class="h-6 w-6 flex items-center justify-center text-slate-400"></div>
+                        @for (int c = 1; c <= 12; c++)
+                        {
+                            <div class="h-6 w-6 flex items-center justify-center text-slate-400">@c</div>
+                        }
+                        @for (int r = 1; r <= 12; r++)
+                        {
+                            <div class="h-6 w-6 flex items-center justify-center text-slate-400">@r</div>
+                            @for (int c = 1; c <= 12; c++)
+                            {
+                                var cellState = Model.OpponentAttacksBoard[r, c];
+                                <div class="h-6 w-6 border border-slate-100 rounded-xs flex items-center justify-center text-white
+                                            @(cellState == 'H' ? "bg-red-500 border-red-500" : (cellState == 'M' ? "bg-emerald-500 border-emerald-500" : "bg-slate-50"))">
+                                    @if (cellState == 'H')
+                                    {
+                                        <i class="ph-bold ph-x text-[10px]"></i>
+                                    }
+                                    else if (cellState == 'M')
+                                    {
+                                        <i class="ph-bold ph-circle text-[10px]"></i>
+                                    }
+                                </div>
+                            }
+                        }
+                    </div>
+                </div>
+            </div>
+
+            <!-- Pestaña 3: Ver mi posicionamiento -->
+            <div id="tab-our-position" class="tab-content flex flex-col items-center hidden">
+                <h3 class="text-xs font-bold text-slate-500 uppercase tracking-wider mb-4">Ubicación original de mis barcos</h3>
+                @await Html.PartialAsync("_BoardGrid", Model.OwnShipsBoard)
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script src="~/js/battleship/details.js"></script>
+}

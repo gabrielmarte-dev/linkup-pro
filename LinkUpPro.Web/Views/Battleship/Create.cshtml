@@ -1,0 +1,88 @@
+@model List<LinkUpPro.Core.Application.DTOs.Friends.FriendDto>
+@{
+    ViewData["Title"] = "Nuevo Desafío - Battleship";
+    var searchUsername = ViewBag.SearchUsername as string;
+}
+
+<div class="max-w-xl mx-auto px-4 py-10">
+    <!-- Encabezado -->
+    <div class="mb-8">
+        <a asp-action="Index" class="inline-flex items-center gap-2 text-slate-500 hover:text-slate-800 text-sm font-semibold transition cursor-pointer mb-4">
+            <i class="ph-bold ph-arrow-left"></i> Volver a Battleship
+        </a>
+        <h1 class="text-2xl font-extrabold text-slate-900 tracking-tight flex items-center gap-2 select-none">
+            <i class="ph-bold ph-user-plus text-brand"></i> Nuevo Desafío
+        </h1>
+        <p class="text-slate-500 mt-1">Seleccione un amigo de su lista para iniciar una partida de Battleship.</p>
+    </div>
+
+    <!-- Buscador -->
+    <div class="bg-white border border-slate-200 rounded-2xl p-5 shadow-xs mb-6">
+        <form method="get" asp-action="Create" class="flex gap-2">
+            <div class="relative flex-grow">
+                <i class="ph-bold ph-magnifying-glass absolute left-4 top-1/2 -translate-y-1/2 text-slate-450 text-base"></i>
+                <input type="text" name="searchUsername" value="@searchUsername" placeholder="Buscar amigos..." 
+                       class="w-full pl-10 pr-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:border-brand focus:ring-1 focus:ring-brand outline-none text-xs transition" />
+            </div>
+            <button type="submit" class="px-5 py-2.5 text-xs font-semibold rounded-xl text-white bg-brand hover:bg-brand-hover transition shadow-xs flex items-center gap-1 cursor-pointer">
+                Buscar
+            </button>
+        </form>
+    </div>
+
+    <!-- Listado de Oponentes Disponibles -->
+    <form asp-action="StartMatch" method="post">
+        @Html.AntiForgeryToken()
+
+        <div class="bg-white border border-slate-200 rounded-2xl shadow-xs divide-y divide-slate-100 overflow-hidden mb-8">
+            @if (Model == null || Model.Count == 0)
+            {
+                <div class="text-center py-12 px-6 flex flex-col items-center justify-center min-h-[180px]">
+                    <div class="h-10 w-10 rounded-full bg-slate-50 flex items-center justify-center text-slate-455 mb-2">
+                        <i class="ph-bold ph-users-three text-lg"></i>
+                    </div>
+                    <p class="text-slate-550 font-medium text-xs">
+                        No hay amigos disponibles para desafiar en este momento.
+                    </p>
+                    <p class="text-slate-400 text-[10px] mt-1">
+                        Asegúrese de tener amigos agregados y que no mantenga ya partidas activas con ellos.
+                    </p>
+                </div>
+            }
+            else
+            {
+                @for (int i = 0; i < Model.Count; i++)
+                {
+                    var friend = Model[i];
+                    <label class="p-4 flex items-center justify-between gap-4 cursor-pointer hover:bg-slate-50/50 transition">
+                        <div class="flex items-center gap-3 min-w-0">
+                            <img src="@(string.IsNullOrEmpty(friend.ProfilePicturePath) ? "/uploads/profiles/default.png" : friend.ProfilePicturePath)" 
+                                 class="h-10 w-10 rounded-full object-cover border border-slate-100 shadow-xs" 
+                                 alt="Avatar" />
+                            <div class="min-w-0">
+                                <span class="font-bold text-slate-900 text-xs block">@friend.FirstName @friend.LastName</span>
+                                <span class="text-slate-400 text-[10px] block">@@@friend.Username</span>
+                            </div>
+                        </div>
+
+                        <div class="shrink-0 flex items-center">
+                            <input type="radio" name="opponentUserId" value="@friend.Id" required class="h-4 w-4 text-brand border-slate-300 focus:ring-brand" />
+                        </div>
+                    </label>
+                }
+            }
+        </div>
+
+        @if (Model != null && Model.Count > 0)
+        {
+            <div class="flex gap-4">
+                <a asp-action="Index" class="flex-1 text-center py-3 bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold rounded-xl transition cursor-pointer">
+                    Volver atrás
+                </a>
+                <button type="submit" class="flex-1 py-3 bg-brand hover:bg-brand-hover text-white text-xs font-semibold rounded-xl transition shadow-sm cursor-pointer">
+                    Iniciar partida
+                </button>
+            </div>
+        }
+    </form>
+</div>

@@ -1,0 +1,250 @@
+@model SetupBoardViewModel
+@{
+    ViewData["Title"] = "Configurar Flota - Battleship";
+}
+
+<div id="setup-board-container" data-match-id="@Model.MatchId" class="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-10">
+    <!-- Encabezado -->
+    <div class="mb-8">
+        <h1 class="text-3xl font-extrabold text-slate-900 tracking-tight flex items-center gap-3 select-none">
+            <i class="ph-bold ph-anchor text-brand text-4xl"></i> Configuración de Flota
+        </h1>
+        <p class="text-slate-500 mt-1">Ubicación de sus 5 barcos en la cuadrícula de batalla de 12x12.</p>
+    </div>
+
+    @if (Model.WaitingForOpponent)
+    {
+        <!-- Estado: Espera del Oponente -->
+        <div class="bg-white border border-slate-200 rounded-3xl p-8 max-w-2xl mx-auto shadow-sm flex flex-col items-center text-center">
+            <div class="h-16 w-16 bg-blue-50 text-brand rounded-full flex items-center justify-center mb-6 animate-pulse">
+                <i class="ph-bold ph-hourglass text-3xl"></i>
+            </div>
+            <h2 class="text-xl font-bold text-slate-900">Ubicación Completada</h2>
+            <p class="text-slate-500 text-sm mt-2 max-w-md leading-relaxed">
+                Usted ha posicionado sus 5 barcos con éxito. Por favor espere a que el otro jugador termine de configurar su tablero para dar inicio a la batalla.
+            </p>
+            <div class="mt-4 px-4 py-2 bg-slate-50 border border-slate-100 text-slate-500 rounded-xl text-xs font-semibold select-none flex items-center gap-2">
+                <span class="h-2 w-2 rounded-full bg-blue-500 animate-ping"></span>
+                <span>El otro jugador aún no termina de configurar sus barcos</span>
+            </div>
+
+            <!-- Mostrar el tablero actual en modo lectura -->
+            <div class="mt-8">
+                <h3 class="text-xs font-bold text-slate-700 uppercase tracking-wider mb-4">Su Tablero Actual</h3>
+                @await Html.PartialAsync("_BoardGrid", Model.OwnBoard)
+            </div>
+
+            <div class="mt-8 w-full border-t border-slate-100 pt-6">
+                <a asp-action="Index" class="px-6 py-2.5 bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold rounded-xl transition cursor-pointer">
+                    Volver atrás
+                </a>
+            </div>
+        </div>
+    }
+    else
+    {
+        <!-- Estado: Posicionando Barcos -->
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
+            <!-- Panel Izquierdo: Lista de Barcos e Instrucciones -->
+            <div class="lg:col-span-5 space-y-6">
+                <!-- Inventario de Barcos Pendientes -->
+                <div class="bg-white border border-slate-200 rounded-2xl p-6 shadow-xs">
+                    <h2 class="text-sm font-bold text-slate-900 uppercase tracking-wider mb-4 select-none">Barcos por Posicionar</h2>
+                    
+                    <div class="space-y-3">
+                        <!-- Barco: Carrier -->
+                        <div class="flex items-center justify-between p-3.5 border rounded-xl @(Model.HasCarrier ? "bg-slate-50/50 border-slate-200 opacity-60" : "bg-white border-slate-250")">
+                            <div>
+                                <span class="font-bold text-xs @(Model.HasCarrier ? "text-slate-500 line-through" : "text-slate-800")">Portaviones (Carrier)</span>
+                                <span class="text-slate-400 text-[10px] block">Longitud: 5 celdas</span>
+                            </div>
+                            @if (Model.HasCarrier)
+                            {
+                                <span class="text-emerald-600 text-xs font-bold flex items-center gap-1"><i class="ph-bold ph-check"></i> Listo</span>
+                            }
+                            else
+                            {
+                                <button type="button" onclick="selectShipType(@((int)ShipType.Carrier), 5, 'Portaviones (Carrier)')" class="ship-select-btn px-3 py-1.5 bg-brand hover:bg-brand-hover text-white text-[10px] font-bold rounded-lg transition cursor-pointer">
+                                    Seleccionar
+                                </button>
+                            }
+                        </div>
+
+                        <!-- Barco: Battleship -->
+                        <div class="flex items-center justify-between p-3.5 border rounded-xl @(Model.HasBattleship ? "bg-slate-50/50 border-slate-200 opacity-60" : "bg-white border-slate-250")">
+                            <div>
+                                <span class="font-bold text-xs @(Model.HasBattleship ? "text-slate-500 line-through" : "text-slate-800")">Acorazado (Battleship)</span>
+                                <span class="text-slate-400 text-[10px] block">Longitud: 4 celdas</span>
+                            </div>
+                            @if (Model.HasBattleship)
+                            {
+                                <span class="text-emerald-600 text-xs font-bold flex items-center gap-1"><i class="ph-bold ph-check"></i> Listo</span>
+                            }
+                            else
+                            {
+                                <button type="button" onclick="selectShipType(@((int)ShipType.Battleship), 4, 'Acorazado (Battleship)')" class="ship-select-btn px-3 py-1.5 bg-brand hover:bg-brand-hover text-white text-[10px] font-bold rounded-lg transition cursor-pointer">
+                                    Seleccionar
+                                </button>
+                            }
+                        </div>
+
+                        <!-- Barco: Submarine -->
+                        <div class="flex items-center justify-between p-3.5 border rounded-xl @(Model.HasSubmarine ? "bg-slate-50/50 border-slate-200 opacity-60" : "bg-white border-slate-250")">
+                            <div>
+                                <span class="font-bold text-xs @(Model.HasSubmarine ? "text-slate-500 line-through" : "text-slate-800")">Submarino (Submarine)</span>
+                                <span class="text-slate-400 text-[10px] block">Longitud: 3 celdas</span>
+                            </div>
+                            @if (Model.HasSubmarine)
+                            {
+                                <span class="text-emerald-600 text-xs font-bold flex items-center gap-1"><i class="ph-bold ph-check"></i> Listo</span>
+                            }
+                            else
+                            {
+                                <button type="button" onclick="selectShipType(@((int)ShipType.Submarine), 3, 'Submarino (Submarine)')" class="ship-select-btn px-3 py-1.5 bg-brand hover:bg-brand-hover text-white text-[10px] font-bold rounded-lg transition cursor-pointer">
+                                    Seleccionar
+                                </button>
+                            }
+                        </div>
+
+                        <!-- Barco: Destroyer -->
+                        <div class="flex items-center justify-between p-3.5 border rounded-xl @(Model.HasDestroyer ? "bg-slate-50/50 border-slate-200 opacity-60" : "bg-white border-slate-250")">
+                            <div>
+                                <span class="font-bold text-xs @(Model.HasDestroyer ? "text-slate-500 line-through" : "text-slate-800")">Destructor (Destroyer)</span>
+                                <span class="text-slate-400 text-[10px] block">Longitud: 3 celdas</span>
+                            </div>
+                            @if (Model.HasDestroyer)
+                            {
+                                <span class="text-emerald-600 text-xs font-bold flex items-center gap-1"><i class="ph-bold ph-check"></i> Listo</span>
+                            }
+                            else
+                            {
+                                <button type="button" onclick="selectShipType(@((int)ShipType.Destroyer), 3, 'Destructor (Destroyer)')" class="ship-select-btn px-3 py-1.5 bg-brand hover:bg-brand-hover text-white text-[10px] font-bold rounded-lg transition cursor-pointer">
+                                    Seleccionar
+                                </button>
+                            }
+                        </div>
+
+                        <!-- Barco: PatrolBoat -->
+                        <div class="flex items-center justify-between p-3.5 border rounded-xl @(Model.HasPatrolBoat ? "bg-slate-50/50 border-slate-200 opacity-60" : "bg-white border-slate-250")">
+                            <div>
+                                <span class="font-bold text-xs @(Model.HasPatrolBoat ? "text-slate-500 line-through" : "text-slate-800")">Patrullero (PatrolBoat)</span>
+                                <span class="text-slate-400 text-[10px] block">Longitud: 2 celdas</span>
+                            </div>
+                            @if (Model.HasPatrolBoat)
+                            {
+                                <span class="text-emerald-600 text-xs font-bold flex items-center gap-1"><i class="ph-bold ph-check"></i> Listo</span>
+                            }
+                            else
+                            {
+                                <button type="button" onclick="selectShipType(@((int)ShipType.PatrolBoat), 2, 'Patrullero (PatrolBoat)')" class="ship-select-btn px-3 py-1.5 bg-brand hover:bg-brand-hover text-white text-[10px] font-bold rounded-lg transition cursor-pointer">
+                                    Seleccionar
+                                </button>
+                            }
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Tarjeta de Guia -->
+                <div class="bg-blue-50 border border-blue-150 rounded-2xl p-5 shadow-xs text-blue-900">
+                    <h3 class="text-xs font-bold flex items-center gap-1.5 select-none">
+                        <i class="ph-bold ph-info text-sm text-brand"></i> Guía de Colocación
+                    </h3>
+                    <ul class="list-disc list-inside mt-2 text-[11px] leading-relaxed space-y-1.5 text-blue-800">
+                        <li>Seleccione un barco de la lista de pendientes arriba.</li>
+                        <li>Haga clic en una celda vacía del tablero derecho (celda origen).</li>
+                        <li>Elija la dirección (arriba, abajo, izquierda, derecha) en el selector que aparecerá.</li>
+                        <li>Pulse "Posicionar" para guardar y actualizar el tablero.</li>
+                    </ul>
+                </div>
+            </div>
+
+            <!-- Panel Derecho: Tablero Interactivo 12x12 -->
+            <div class="lg:col-span-7 flex flex-col items-center">
+                <div id="status-instructions" class="mb-4 text-xs font-bold text-slate-500 bg-slate-50 border border-slate-100 px-4 py-2 rounded-xl text-center select-none w-full">
+                    Seleccione un barco a la izquierda para comenzar.
+                </div>
+
+                <div class="bg-white border border-slate-200 rounded-2xl p-5 sm:p-7 shadow-xs">
+                    <!-- Dibujo del Grid de 12x12 -->
+                    <div class="inline-grid grid-cols-13 gap-1 select-none text-center text-xs font-bold">
+                        <!-- Cabecera de columnas -->
+                        <div class="h-8 w-8 flex items-center justify-center text-slate-400"></div>
+                        @for (int c = 1; c <= 12; c++)
+                        {
+                            <div class="h-8 w-8 flex items-center justify-center text-slate-450">@c</div>
+                        }
+
+                        @for (int r = 1; r <= 12; r++)
+                        {
+                            <!-- Cabecera de fila -->
+                            <div class="h-8 w-8 flex items-center justify-center text-slate-450">@r</div>
+
+                            @for (int c = 1; c <= 12; c++)
+                            {
+                                var isOccupied = Model.OwnBoard[r, c];
+                                <div id="cell-@r-@c" 
+                                     data-row="@r" 
+                                     data-col="@c"
+                                     onclick="clickSetupCell(@r, @c)"
+                                     class="h-8 w-8 border border-slate-150 rounded-sm transition-colors flex items-center justify-center 
+                                            @(isOccupied ? "bg-slate-700 border-slate-700 text-white cursor-not-allowed" : "bg-slate-50 hover:bg-brand-hover/20 cursor-pointer")">
+                                    @if (isOccupied)
+                                    {
+                                        <i class="ph-bold ph-square text-xs opacity-40"></i>
+                                    }
+                                </div>
+                            }
+                        }
+                    </div>
+                </div>
+
+                <div class="mt-6 flex gap-3 justify-center w-full max-w-xs">
+                    <a asp-action="Index" class="flex-1 text-center py-2.5 bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold rounded-xl transition cursor-pointer">
+                        Volver atrás
+                    </a>
+                </div>
+            </div>
+        </div>
+    }
+</div>
+
+<!-- Modal Selector de Direccion -->
+<div id="direction-modal" class="fixed inset-0 z-50 flex items-center justify-center bg-black/40 backdrop-blur-xs hidden">
+    <div class="bg-white rounded-2xl max-w-sm w-full p-6 shadow-xl border border-slate-200 mx-4">
+        <h4 class="text-base font-bold text-slate-900 flex items-center gap-1.5">
+            <i class="ph-bold ph-compass text-brand"></i> Seleccionar Dirección
+        </h4>
+        <p class="text-xs text-slate-500 mt-2">
+            Ubicación del barco <span id="modal-ship-name" class="font-bold text-slate-900"></span> 
+            desde la celda origen (<span id="modal-origin-coords" class="font-bold text-slate-900"></span>).
+        </p>
+
+        <!-- Mensaje de error local -->
+        <div id="modal-error-msg" class="hidden mt-3 p-3 rounded-lg bg-rose-50 border border-rose-100 text-rose-800 text-[10px] font-semibold leading-relaxed"></div>
+
+        <div class="mt-5 grid grid-cols-2 gap-3">
+            <button type="button" onclick="submitPosition(@((int)ShipDirection.Up))" class="py-2.5 bg-slate-50 hover:bg-brand-hover hover:text-white border border-slate-200 hover:border-brand text-slate-700 text-xs font-bold rounded-xl transition cursor-pointer flex flex-col items-center gap-1">
+                <i class="ph-bold ph-arrow-up text-lg"></i> Hacia arriba
+            </button>
+            <button type="button" onclick="submitPosition(@((int)ShipDirection.Down))" class="py-2.5 bg-slate-50 hover:bg-brand-hover hover:text-white border border-slate-200 hover:border-brand text-slate-700 text-xs font-bold rounded-xl transition cursor-pointer flex flex-col items-center gap-1">
+                <i class="ph-bold ph-arrow-down text-lg"></i> Hacia abajo
+            </button>
+            <button type="button" onclick="submitPosition(@((int)ShipDirection.Left))" class="py-2.5 bg-slate-50 hover:bg-brand-hover hover:text-white border border-slate-200 hover:border-brand text-slate-700 text-xs font-bold rounded-xl transition cursor-pointer flex flex-col items-center gap-1">
+                <i class="ph-bold ph-arrow-left text-lg"></i> Hacia la izquierda
+            </button>
+            <button type="button" onclick="submitPosition(@((int)ShipDirection.Right))" class="py-2.5 bg-slate-50 hover:bg-brand-hover hover:text-white border border-slate-200 hover:border-brand text-slate-700 text-xs font-bold rounded-xl transition cursor-pointer flex flex-col items-center gap-1">
+                <i class="ph-bold ph-arrow-right text-lg"></i> Hacia la derecha
+            </button>
+        </div>
+
+        <div class="mt-5 border-t border-slate-100 pt-4 flex justify-end">
+            <button type="button" onclick="closeDirectionModal()" class="px-4 py-2 bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold rounded-xl transition cursor-pointer">
+                Cambiar celda
+            </button>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script src="~/js/battleship/setup.js"></script>
+}
