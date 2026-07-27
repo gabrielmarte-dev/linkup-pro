@@ -1,0 +1,32 @@
+@model bool[,]
+@{
+    // Tablero de solo lectura 12x12 que muestra las celdas ocupadas
+}
+<div class="bg-white border border-slate-200 rounded-2xl p-4 shadow-xs inline-block">
+    <div class="inline-grid grid-cols-13 gap-1 select-none text-center text-[10px] font-bold">
+        <!-- Cabecera de columnas -->
+        <div class="h-6 w-6 flex items-center justify-center text-slate-400"></div>
+        @for (int c = 1; c <= 12; c++)
+        {
+            <div class="h-6 w-6 flex items-center justify-center text-slate-400">@c</div>
+        }
+
+        @for (int r = 1; r <= 12; r++)
+        {
+            <!-- Cabecera de fila -->
+            <div class="h-6 w-6 flex items-center justify-center text-slate-400">@r</div>
+
+            @for (int c = 1; c <= 12; c++)
+            {
+                var isOccupied = Model != null && Model[r, c];
+                <div class="h-6 w-6 border border-slate-100 rounded-xs flex items-center justify-center 
+                            @(isOccupied ? "bg-slate-700 border-slate-700 text-white" : "bg-slate-50")">
+                    @if (isOccupied)
+                    {
+                        <span class="h-1.5 w-1.5 rounded-full bg-slate-400"></span>
+                    }
+                </div>
+            }
+        }
+    </div>
+</div>
